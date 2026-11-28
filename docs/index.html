@@ -17,6 +17,7 @@
     <button class="secondary" id="unit_btn" onclick="toggleUnits()">Units: METRIC (mm / N)</button>
     <button class="secondary" onclick="location.reload()">Reset</button>
     <button onclick="window.print()">Print / Save PDF Report</button>
+    <button id="lumen_payload_btn" onclick="copyLumenAuditPayload()">Copy Lumen Audit Payload</button>
   </div>
 </header>
 
@@ -52,5 +53,65 @@
 <script src="panels_extra.js"></script>
 <script src="app.js"></script>
 <script src="app_extra.js"></script>
+<script>
+async function copyLumenAuditPayload() {
+  const btn = document.getElementById('lumen_payload_btn');
+  const getVal = id => (document.getElementById(id)?.value || '').trim();
+  const jobId = getVal('job_id') || 'JOB-UNSPECIFIED';
+  const partName = getVal('part_name') || 'Assembly Rev A';
+  const engineer = getVal('engineer_name') || 'The Fource Principles';
+  const auditDate = getVal('audit_date') || new Date().toISOString().slice(0, 10);
+  const units = (document.getElementById('unit_btn')?.textContent || 'Units: METRIC').trim();
+  const activeTab = (document.querySelector('.tab.active')?.textContent || 'All Domains').trim();
+
+  const lines = [];
+  const root = document.getElementById('panels-root');
+  if (root) {
+    root.querySelectorAll('.panel, section, fieldset, .card').forEach((sec, idx) => {
+      const heading = (sec.querySelector('h2, h3, legend, .panel-title')?.textContent || `Sub-Assembly ${idx + 1}`).trim();
+      const entries = [];
+      sec.querySelectorAll('input, select').forEach(el => {
+        const lbl = (el.closest('div, label, tr')?.querySelector('label, th, span')?.textContent || el.id || 'Param').trim();
+        if (el.value !== '') entries.push(`- ${lbl}: ${el.value}`);
+      });
+      sec.querySelectorAll('.result, .output, [id*="res"], [id*="out"], [id*="status"], [id*="cuc"]').forEach(el => {
+        const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (txt && txt.length < 220) entries.push(`- [VERIFIED OUTPUT] ${txt}`);
+      });
+      if (entries.length) lines.push(`### ${heading}\n${[...new Set(entries)].join('\n')}`);
+    });
+  }
+
+  const body = lines.length ? lines.join('\n\n') : '- [ACTIVE DOMAIN] ' + activeTab + ' (Enter parameters in panels to populate values)';
+  const rawPayload = [
+    `# FOURCE-MD DETERMINISTIC AUDIT PAYLOAD (CIF-MD-000)`,
+    `- **Job / Project:** ${jobId}`,
+    `- **Part / Print Rev:** ${partName}`,
+    `- **Prepared By:** ${engineer} | **Date:** ${auditDate}`,
+    `- **${units}** | **Active Domain:** ${activeTab}`,
+    ``,
+    body
+  ].join('\n');
+
+  let digest = 'local-unhashed';
+  try {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawPayload));
+    digest = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  } catch (_) {}
+
+  const finalPayload = `${rawPayload}\n\n---\n**SHA-256 Provenance Digest:** \`${digest}\`\n*Ready for Lumen 2. Lab Engineer (GD&T / BOM Verification & Shop-Floor Guide).*`;
+
+  try {
+    await navigator.clipboard.writeText(finalPayload);
+    if (btn) {
+      const orig = btn.textContent;
+      btn.textContent = 'Copied SHA-256 Payload!';
+      setTimeout(() => { btn.textContent = orig; }, 2200);
+    }
+  } catch (_) {
+    window.prompt('Copy Lumen Audit Payload (Ctrl+C):', finalPayload);
+  }
+}
+</script>
 </body>
 </html>

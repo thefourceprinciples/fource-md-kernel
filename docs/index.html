@@ -99,6 +99,17 @@
     <div><label>Audit Date</label><input type="text" id="audit_date" /></div>
   </div>
 
+    <!-- MASTER ORCHESTRATOR BAR (Extensions 1–4) -->
+  <div id="fource-orchestrator-bar" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;justify-content:space-between;background:rgba(15,23,42,0.78);border:1px solid rgba(56,189,248,0.3);border-radius:8px;padding:0.6rem 0.85rem;margin-bottom:0.85rem;">
+    <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
+      <input type="file" id="hte-json-upload" accept=".json,application/json" style="display:none" onchange="importHTECompoundJSON(event)" />
+      <button class="secondary" onclick="document.getElementById('hte-json-upload').click()">1. Import HTE JSON &rarr; Δ01</button>
+      <button onclick="runMasterAssemblyChain()">2. Chain Δ01 &rarr; Δ07 &rarr; Δ19</button>
+      <button class="secondary" onclick="runWorstCaseEnvelope()">3. Worst-Case Envelope</button>
+      <button class="secondary" onclick="exportShopFloorBOMCSV()">4. Export Shop BOM CSV</button>
+    </div>
+    <div id="orchestrator-status" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.78rem;color:#38bdf8;">Orchestrator Ready: 4-Stage Pipeline Armed</div>
+  </div>
   <div class="tabs">
     <div class="tab active" onclick="openMdTab('pressfit', this)">Δ18 Press Fits</div>
     <div class="tab" onclick="openMdTab('bolts', this)">Δ16 Bolts</div>
@@ -389,6 +400,204 @@ function exportPhaseCSV() {
   URL.revokeObjectURL(url);
 }
 
+/* EXTENSION 3: Import HTE-Resonance-Observatory JSON -> Δ01–03 Materials */
+function importHTECompoundJSON(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      const formula = data.formula || data.compound?.formula || 'UNKNOWN-ALLOY';
+      const overlay = (data.overlay_state || 'STANDARD').toUpperCase();
+      const cModal = parseFloat(data.modal_field?.c_modal ?? data.compound?.modal_coherence ?? 0.65);
+      const fLock = parseFloat(data.modal_field?.fource_lock ?? 0.50);
+
+      // Map HTE overlay regime & modal coherence into baseline mechanical estimates (Metric MPa / GPa)
+      let estE = 190 + Math.round(cModal * 40); // GPa
+      let estSy = 280 + Math.round(fLock * 240); // MPa
+      if (overlay.includes('ARMOR')) { estE = 215; estSy = 620; }
+      else if (overlay.includes('PIEZO')) { estE = 110; estSy = 180; }
+
+      const isImp = (document.getElementById('unit_btn')?.textContent || '').includes('IMPERIAL');
+      const finalE = isImp ? +(estE * 0.145038).toFixed(2) : estE; // Mpsi vs GPa
+      const finalSy = isImp ? +(estSy * 0.145038).toFixed(1) : estSy; // ksi vs MPa
+
+      // Populate Δ01–03 Material inputs if present in DOM
+      const root = document.getElementById('panels-root');
+      let injected = 0;
+      if (root) {
+        root.querySelectorAll('input').forEach(inp => {
+          const key = ((inp.id || '') + ' ' + (inp.closest('div, label, tr')?.textContent || '')).toLowerCase();
+          if (key.includes('yield') || key.includes('sy')) { inp.value = finalSy; injected++; }
+          else if ((key.includes('modulus') || key.includes('elastic')) && !key.includes('shear')) { inp.value = finalE; injected++; }
+        });
+      }
+
+      document.getElementById('part_name').value = `${formula} [${overlay}] Assembly`;
+      const st = document.getElementById('orchestrator-status');
+      if (st) st.textContent = `HTE Loaded (${formula} | ${overlay}): E=${finalE}, Sy=${finalSy} -> Injected into ${injected} fields`;
+    } catch (err) {
+      alert('Invalid HTE JSON file: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* EXTENSION 1: Master Assembly Chain (Δ01 Materials -> Δ07 Shafts -> Δ08 Bearings -> Δ19 Phase-Lock) */
+function runMasterAssemblyChain() {
+  const root = document.getElementById('panels-root');
+  let sy = null, modE = null, shaftDiam = null, torque = null;
+
+  if (root) {
+    // 1. Harvest Material Properties from Δ01–03
+    root.querySelectorAll('input').forEach(inp => {
+      const val = parseFloat(inp.value);
+      if (Number.isNaN(val)) return;
+      const key = ((inp.id || '') + ' ' + (inp.closest('div, label, tr')?.textContent || '')).toLowerCase();
+      if (sy === null && (key.includes('yield') || key.includes('sy'))) sy = val;
+      if (modE === null && (key.includes('modulus') || key.includes('elastic')) && !key.includes('shear')) modE = val;
+      if (shaftDiam === null && key.includes('diam')) shaftDiam = val;
+      if (torque === null && key.includes('torque')) torque = val;
+    });
+
+    // 2. Propagate Yield & Modulus into downstream chapter inputs
+    root.querySelectorAll('input').forEach(inp => {
+      const key = ((inp.id || '') + ' ' + (inp.closest('div, label, tr')?.textContent || '')).toLowerCase();
+      if (sy !== null && (key.includes('allowable') || key.includes('sy'))) inp.value = sy;
+      if (modE !== null && key.includes('young')) inp.value = modE;
+    });
+
+    // 3. Trigger all chapter calculate buttons silently
+    root.querySelectorAll('button').forEach(btn => {
+      const txt = (btn.textContent || '').toLowerCase();
+      if (txt.includes('calc') || txt.includes('audit') || txt.includes('check') || txt.includes('solve')) {
+        btn.click();
+      }
+    });
+  }
+
+  // 4. Synchronize Δ19 Coupled Rotor Phase-Lock from Δ07 Shafts
+  if (typeof syncFromDelta07Shafts === 'function') {
+    syncFromDelta07Shafts();
+  }
+
+  const st = document.getElementById('orchestrator-status');
+  if (st) {
+    st.textContent = `Master Chain Executed: Sy=${sy ?? 'Base'} | E=${modE ?? 'Base'} -> Propagated to Shafts & Δ19 Phase-Lock`;
+  }
+}
+/* EXTENSION 2: Worst-Case Tolerance & Load Shock Envelope */
+function runWorstCaseEnvelope() {
+  const root = document.getElementById('panels-root');
+  if (!root) return;
+  const inputs = Array.from(root.querySelectorAll('input[type="number"]'));
+  if (!inputs.length) {
+    alert('Open at least one mechanical chapter tab first so parameters are loaded.');
+    return;
+  }
+
+  // Snapshot nominal values
+  const nominal = inputs.map(inp => inp.value);
+  let failures = [];
+
+  // Perturb loads/forces +15% and strengths/tolerances -10% (worst-case corner)
+  inputs.forEach(inp => {
+    const val = parseFloat(inp.value);
+    if (Number.isNaN(val) || val === 0) return;
+    const key = ((inp.id || '') + ' ' + (inp.closest('div, label, tr')?.textContent || '')).toLowerCase();
+    if (key.includes('load') || key.includes('force') || key.includes('torque') || key.includes('moment') || key.includes('press')) {
+      inp.value = +(val * 1.15).toFixed(4);
+    } else if (key.includes('yield') || key.includes('sy') || key.includes('allowable') || key.includes('diam')) {
+      inp.value = +(val * 0.90).toFixed(4);
+    }
+  });
+
+  // Re-run all chapter calculators at worst-case corner
+  root.querySelectorAll('button').forEach(btn => {
+    const txt = (btn.textContent || '').toLowerCase();
+    if (txt.includes('calc') || txt.includes('audit') || txt.includes('check') || txt.includes('solve')) btn.click();
+  });
+
+  // Scan outputs for FAIL / UNSAFE / EXCEED flags
+  root.querySelectorAll('.result, .output, [id*="res"], [id*="out"], [id*="status"]').forEach(el => {
+    const txt = (el.textContent || '').toUpperCase();
+    if (txt.includes('FAIL') || txt.includes('UNSAFE') || txt.includes('EXCEED') || txt.includes('YIELDED')) {
+      const secTitle = el.closest('.panel, section, .card')?.querySelector('h2, h3')?.textContent || 'Module';
+      failures.push(secTitle.trim());
+    }
+  });
+
+  // Restore nominal values & re-evaluate clean state
+  inputs.forEach((inp, idx) => { inp.value = nominal[idx]; });
+  root.querySelectorAll('button').forEach(btn => {
+    const txt = (btn.textContent || '').toLowerCase();
+    if (txt.includes('calc') || txt.includes('audit') || txt.includes('check') || txt.includes('solve')) btn.click();
+  });
+
+  const uniqueFails = [...new Set(failures)];
+  const st = document.getElementById('orchestrator-status');
+  if (st) {
+    st.textContent = uniqueFails.length
+      ? `ENVELOPE ALERT (+15% Load / -10% Margin): Vulnerable in [${uniqueFails.join(', ')}]`
+      : `ENVELOPE PASSED (+15% Load / -10% Margin): All Active Chapters Hold Safe Basin`;
+    st.style.color = uniqueFails.length ? '#f87171' : '#34d399';
+  }
+}
+
+/* EXTENSION 4: Shop-Floor BOM, Tolerance & Inspection CSV Packager */
+async function exportShopFloorBOMCSV() {
+  const getVal = id => (document.getElementById(id)?.value || '').trim();
+  const jobId = getVal('job_id') || 'JOB-001';
+  const partName = getVal('part_name') || 'Assembly';
+  const units = (document.getElementById('unit_btn')?.textContent || 'METRIC').replace('Units:', '').trim();
+
+  const rows = [
+    ['Job_ID', 'Part_Rev', 'Units', 'Chapter_Module', 'Parameter_or_Check', 'Verified_Value']
+  ];
+
+  const scrapeSection = container => {
+    if (!container) return;
+    container.querySelectorAll('.panel, section, .card, .pl-card').forEach((sec, idx) => {
+      const mod = (sec.querySelector('h2, h3, legend')?.textContent || `Chapter_${idx + 1}`).replace(/,/g, ';').trim();
+      sec.querySelectorAll('input, select').forEach(el => {
+        if (el.type === 'file' || el.value === '') return;
+        const lbl = (el.closest('div, label, tr')?.querySelector('label, th, span')?.textContent || el.id || 'Param').replace(/,/g, ';').trim();
+        rows.push([jobId, partName, units, mod, lbl, String(el.value).replace(/,/g, ';')]);
+      });
+      sec.querySelectorAll('.result, .output, [id*="res"], [id*="out"], [id*="status"]').forEach(el => {
+        const txt = (el.textContent || '').replace(/\s+/g, ' ').replace(/,/g, ';').trim();
+        if (txt && txt.length < 220) {
+          rows.push([jobId, partName, units, mod, 'VERIFIED_VERDICT', txt]);
+        }
+      });
+    });
+  };
+
+  scrapeSection(document.getElementById('panels-root'));
+  scrapeSection(document.getElementById('panel-phaselock'));
+
+  const csvBody = rows.map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+  let digest = 'unhashed';
+  try {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(csvBody));
+    digest = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+  } catch (_) {}
+
+  const finalCSV = `${csvBody}\n"PROVENANCE_SHA256","${digest}","","","",""`;
+  const blob = new Blob([finalCSV], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `fource_md_shop_bom_${jobId.replace(/[^a-zA-Z0-9_-]/g, '_')}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+
+  const st = document.getElementById('orchestrator-status');
+  if (st) st.textContent = `Shop BOM CSV Exported (${rows.length - 1} rows | SHA-256: ${digest.slice(0, 14)}…)`;
+}
+
+  
 resetPhaseLock();
 setInterval(stepPhaseLock, 50);
 

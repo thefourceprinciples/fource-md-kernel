@@ -5,6 +5,76 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Fource-MD | Complete 18-Chapter Mechanical Verification Kernel (CIF-MD-000)</title>
   <link rel="stylesheet" href="style.css" />
+  <style>
+    /* Self-contained styling for Δ19 Phase-Lock & LGC-002 Kernel Panel */
+    #panel-phaselock {
+      display: none;
+      margin-top: 1rem;
+    }
+    .pl-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 1rem;
+    }
+    .pl-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 8px;
+      padding: 1rem;
+    }
+    .pl-card h3 {
+      margin: 0 0 0.65rem 0;
+      font-size: 1rem;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      padding-bottom: 0.4rem;
+    }
+    .pl-row {
+      display: flex;
+      gap: 0.65rem;
+      margin-bottom: 0.55rem;
+    }
+    .pl-row > div { flex: 1; }
+    .pl-row label {
+      display: block;
+      font-size: 0.78rem;
+      margin-bottom: 0.2rem;
+      opacity: 0.85;
+    }
+    .pl-row input {
+      width: 100%;
+      padding: 0.35rem 0.5rem;
+      border-radius: 4px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(2, 6, 23, 0.65);
+      color: inherit;
+    }
+    .pl-canvas-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: rgba(2, 6, 23, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 6px;
+      padding: 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+    .pl-telemetry {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      background: rgba(2, 6, 23, 0.85);
+      padding: 0.65rem;
+      border-radius: 6px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      white-space: pre-wrap;
+      line-height: 1.45;
+    }
+    .pl-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.65rem;
+    }
+  </style>
 </head>
 <body>
 
@@ -30,30 +100,259 @@
   </div>
 
   <div class="tabs">
-    <div class="tab active" onclick="switchTab('pressfit', this)">Δ18 Press Fits</div>
-    <div class="tab" onclick="switchTab('bolts', this)">Δ16 Bolts</div>
-    <div class="tab" onclick="switchTab('welds', this)">Δ17 Welds</div>
-    <div class="tab" onclick="switchTab('stackup', this)">Δ04 Stack-Up</div>
-    <div class="tab" onclick="switchTab('shaft', this)">Δ07 Shafts</div>
-    <div class="tab" onclick="switchTab('foundations', this)">Δ01–03 Materials</div>
-    <div class="tab" onclick="switchTab('stress', this)">Δ05–06 Stress/Buckling</div>
-    <div class="tab" onclick="switchTab('bearings', this)">Δ08–09 Bearings</div>
-    <div class="tab" onclick="switchTab('gears', this)">Δ10–12 Gears/Drives</div>
-    <div class="tab" onclick="switchTab('actuators', this)">Δ13–15 Brakes/Springs/Screws</div>
+    <div class="tab active" onclick="openMdTab('pressfit', this)">Δ18 Press Fits</div>
+    <div class="tab" onclick="openMdTab('bolts', this)">Δ16 Bolts</div>
+    <div class="tab" onclick="openMdTab('welds', this)">Δ17 Welds</div>
+    <div class="tab" onclick="openMdTab('stackup', this)">Δ04 Stack-Up</div>
+    <div class="tab" onclick="openMdTab('shaft', this)">Δ07 Shafts</div>
+    <div class="tab" onclick="openMdTab('foundations', this)">Δ01–03 Materials</div>
+    <div class="tab" onclick="openMdTab('stress', this)">Δ05–06 Stress/Buckling</div>
+    <div class="tab" onclick="openMdTab('bearings', this)">Δ08–09 Bearings</div>
+    <div class="tab" onclick="openMdTab('gears', this)">Δ10–12 Gears/Drives</div>
+    <div class="tab" onclick="openMdTab('actuators', this)">Δ13–15 Brakes/Springs/Screws</div>
+    <div class="tab" onclick="openPhaseLockTab(this)">Δ19 Phase-Lock &amp; LGC</div>
   </div>
 
   <div id="panels-root"></div>
+
+  <!-- Δ19 SAKAGUCHI-KURAMOTO PHASE-LOCK & LGC-002 PERSISTENCE PANEL -->
+  <section id="panel-phaselock" class="panel">
+    <div class="pl-grid">
+      <div class="pl-card">
+        <h3>Δ19 Sakaguchi–Kuramoto Oscillator Parameters</h3>
+        <div class="pl-row">
+          <div><label>Coupling Strength (K)</label><input type="number" id="pl_K" value="2.40" step="0.1" min="0" max="10" /></div>
+          <div><label>Phase-Lag Frustration (α deg)</label><input type="number" id="pl_alpha" value="30" step="5" min="-90" max="90" /></div>
+        </div>
+        <div class="pl-row">
+          <div><label>Z₆ Lattice Pinning (ν)</label><input type="number" id="pl_nu" value="0.35" step="0.05" min="0" max="2" /></div>
+          <div><label>Slew-Rate Cap (θ̇_max rad/s)</label><input type="number" id="pl_slew" value="1.50" step="0.1" min="0.2" max="10" /></div>
+        </div>
+        <div class="pl-row">
+          <div><label>Oscillator Nodes (N)</label><input type="number" id="pl_N" value="6" step="1" min="3" max="24" /></div>
+          <div><label>Frequency Spread (γ)</label><input type="number" id="pl_gamma" value="0.45" step="0.05" min="0" max="3" /></div>
+        </div>
+        <div class="pl-btns">
+          <button onclick="resetPhaseLock()">Re-Seed Nodes</button>
+          <button class="secondary" onclick="injectPhaseShock()">Inject Phase Shock</button>
+          <button class="secondary" onclick="exportPhaseJSON()">Export LGC JSON</button>
+          <button class="secondary" onclick="exportPhaseCSV()">Export Phase CSV</button>
+        </div>
+      </div>
+
+      <div class="pl-card">
+        <h3>Unit-Circle Phase Ring &amp; LGC-002 Telemetry</h3>
+        <div class="pl-canvas-wrap">
+          <canvas id="pl_canvas" width="320" height="220"></canvas>
+        </div>
+        <div id="pl_output" class="pl-telemetry result">Initializing Δ19 Sakaguchi–Kuramoto Kernel...</div>
+      </div>
+    </div>
+  </section>
 </div>
 
 <footer>
-  Fource-MD Kernel (CIF-MD-000) &bull; Chapters 01–18 &bull; Apache 2.0 License
+  Fource-MD Kernel (CIF-MD-000) &bull; Chapters 01–19 &bull; Apache 2.0 License
 </footer>
-
 <script src="panels.js"></script>
 <script src="panels_extra.js"></script>
 <script src="app.js"></script>
 <script src="app_extra.js"></script>
 <script>
+/* Tab wrapper so Δ18–Δ01 panels and Δ19 Phase-Lock coexist cleanly */
+function openMdTab(tabName, el) {
+  const pl = document.getElementById('panel-phaselock');
+  const root = document.getElementById('panels-root');
+  if (pl) pl.style.display = 'none';
+  if (root) root.style.display = 'block';
+  if (typeof switchTab === 'function') {
+    switchTab(tabName, el);
+  }
+}
+
+function openPhaseLockTab(el) {
+  document.querySelectorAll('.tabs .tab').forEach(t => t.classList.remove('active'));
+  if (el) el.classList.add('active');
+  const root = document.getElementById('panels-root');
+  const pl = document.getElementById('panel-phaselock');
+  if (root) root.style.display = 'none';
+  if (pl) pl.style.display = 'block';
+}
+
+/* Δ19 Sakaguchi–Kuramoto + LGC-002 Persistence Engine */
+let plThetas = [];
+let plOmegas = [];
+let plLastMetrics = {};
+
+function resetPhaseLock() {
+  const N = Math.max(3, Math.min(24, parseInt(document.getElementById('pl_N')?.value || '6', 10)));
+  const gamma = parseFloat(document.getElementById('pl_gamma')?.value || '0.45');
+  plThetas = Array.from({ length: N }, (_, i) => (2 * Math.PI * i) / N + (Math.random() - 0.5) * 0.7);
+  plOmegas = Array.from({ length: N }, (_, i) => gamma * Math.cos((Math.PI * (i + 0.5)) / N));
+}
+
+function injectPhaseShock() {
+  plThetas = plThetas.map(th => (th + (Math.random() - 0.5) * 2.2 + 2 * Math.PI) % (2 * Math.PI));
+}
+
+function stepPhaseLock() {
+  const N = plThetas.length;
+  if (!N) return;
+  const K = parseFloat(document.getElementById('pl_K')?.value || '2.4');
+  const alphaRad = (parseFloat(document.getElementById('pl_alpha')?.value || '30') * Math.PI) / 180;
+  const nu = parseFloat(document.getElementById('pl_nu')?.value || '0.35');
+  const slewMax = parseFloat(document.getElementById('pl_slew')?.value || '1.5');
+  const gamma = parseFloat(document.getElementById('pl_gamma')?.value || '0.45');
+  const M = 6; // Z_6 harmonic lattice
+  const dt = 0.04;
+
+  const nextThetas = new Array(N);
+  const velocities = new Array(N);
+  let clampedCount = 0;
+
+  for (let i = 0; i < N; i++) {
+    let couplingSum = 0;
+    for (let j = 0; j < N; j++) {
+      if (i !== j) {
+        couplingSum += Math.sin(plThetas[j] - plThetas[i] - alphaRad);
+      }
+    }
+    const pinning = nu * Math.sin(M * plThetas[i]);
+    let dTheta = plOmegas[i] + (K / N) * couplingSum - pinning;
+
+    // Hard Slew-Rate Gate P_C
+    if (Math.abs(dTheta) > slewMax) {
+      dTheta = Math.sign(dTheta) * slewMax;
+      clampedCount++;
+    }
+    velocities[i] = dTheta;
+    nextThetas[i] = ((plThetas[i] + dt * dTheta) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+  }
+  plThetas = nextThetas;
+
+  // Order parameter Z(t) = r * exp(i * psi)
+  let sumCos = 0, sumSin = 0;
+  plThetas.forEach(th => { sumCos += Math.cos(th); sumSin += Math.sin(th); });
+  const rRaw = Math.hypot(sumCos / N, sumSin / N);
+  const psi = Math.atan2(sumSin / N, sumCos / N);
+
+  // Frustration-adjusted coherence r_alpha
+  let edgeCohSum = 0, edgeCount = 0;
+  for (let i = 0; i < N; i++) {
+    for (let j = i + 1; j < N; j++) {
+      edgeCohSum += Math.cos(plThetas[j] - plThetas[i] - alphaRad);
+      edgeCount++;
+    }
+  }
+  const rAlpha = Math.max(0, edgeCohSum / Math.max(1, edgeCount));
+
+  // LGC-002 Bridges
+  const cInf = rAlpha;
+  const cMod = plThetas.reduce((acc, th) => acc + Math.cos((M * th) / 2) ** 2, 0) / N;
+  const meanVel = velocities.reduce((a, b) => a + b, 0) / N;
+  const velVar = velocities.reduce((acc, v) => acc + (v - meanVel) ** 2, 0) / N;
+  const cRecip = Math.exp(-2.0 * velVar);
+  const cProd = cInf * cMod * cRecip;
+
+  const kc = Math.abs(Math.cos(alphaRad)) > 1e-4 ? (2 * gamma) / Math.abs(Math.cos(alphaRad)) : Infinity;
+  const regime = K > kc && rAlpha > 0.75 ? 'LOCKED EIGENMODE' : (rAlpha > 0.45 ? 'PARTIAL / CHIMERA' : 'DRIFTING');
+
+  plLastMetrics = {
+    regime,
+    r_raw: +rRaw.toFixed(4),
+    r_alpha: +rAlpha.toFixed(4),
+    K_crit: Number.isFinite(kc) ? +kc.toFixed(3) : 'INF',
+    C_inf: +cInf.toFixed(4),
+    C_mod: +cMod.toFixed(4),
+    C_R: +cRecip.toFixed(4),
+    C_sub_product: +cProd.toFixed(4),
+    slew_clamped: clampedCount
+  };
+
+  const out = document.getElementById('pl_output');
+  if (out) {
+    out.textContent =
+      `Regime: ${regime} (K_crit = ${plLastMetrics.K_crit}) | Slew Clamped: ${clampedCount}/${N}\n` +
+      `Order r(t) = ${plLastMetrics.r_raw} | Frustration-Adjusted r_α = ${plLastMetrics.r_alpha}\n` +
+      `LGC-002 Bridges -> C_∞: ${plLastMetrics.C_inf} | C_mod(Z₆): ${plLastMetrics.C_mod} | C_R: ${plLastMetrics.C_R}\n` +
+      `Sub-Lattice Coherence Product (C_∞·C_mod·C_R) = ${plLastMetrics.C_sub_product}`;
+  }
+
+  drawPhaseRing(psi, rRaw);
+}
+function drawPhaseRing(psi, rRaw) {
+  const canvas = document.getElementById('pl_canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W / 2, cy = H / 2, rad = 82;
+  ctx.clearRect(0, 0, W, H);
+
+  // Outer unit circle & Z_6 lattice ticks
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, rad, 0, 2 * Math.PI);
+  ctx.stroke();
+
+  for (let m = 0; m < 6; m++) {
+    const ang = (m * Math.PI) / 3;
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.beginPath();
+    ctx.moveTo(cx + (rad - 6) * Math.cos(ang), cy + (rad - 6) * Math.sin(ang));
+    ctx.lineTo(cx + (rad + 6) * Math.cos(ang), cy + (rad + 6) * Math.sin(ang));
+    ctx.stroke();
+  }
+
+  // Mean Order Vector Z(t)
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + rad * rRaw * Math.cos(psi), cy + rad * rRaw * Math.sin(psi));
+  ctx.stroke();
+
+  // Oscillator Nodes
+  plThetas.forEach((th, idx) => {
+    const nx = cx + rad * Math.cos(th);
+    const ny = cy + rad * Math.sin(th);
+    ctx.fillStyle = idx === 0 ? '#34d399' : '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(nx, ny, 5.5, 0, 2 * Math.PI);
+    ctx.fill();
+  });
+}
+
+function exportPhaseJSON() {
+  const payload = {
+    module: 'fource_md_delta19_phaselock',
+    timestamp_utc: new Date().toISOString(),
+    metrics: plLastMetrics,
+    thetas_rad: plThetas.map(v => +v.toFixed(5))
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `fource_md_phaselock_${Date.now()}.json`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+function exportPhaseCSV() {
+  const rows = ['node_id,theta_rad,theta_deg,omega_rad_s'];
+  plThetas.forEach((th, i) => {
+    rows.push(`${i},${th.toFixed(6)},${((th * 180) / Math.PI).toFixed(3)},${(plOmegas[i] || 0).toFixed(6)}`);
+  });
+  const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `fource_md_esp32_lut_${Date.now()}.csv`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+resetPhaseLock();
+setInterval(stepPhaseLock, 50);
+
+/* Existing SHA-256 Lumen Audit Payload (now includes Δ19 Phase-Lock telemetry) */
 async function copyLumenAuditPayload() {
   const btn = document.getElementById('lumen_payload_btn');
   const getVal = id => (document.getElementById(id)?.value || '').trim();
@@ -65,9 +364,9 @@ async function copyLumenAuditPayload() {
   const activeTab = (document.querySelector('.tab.active')?.textContent || 'All Domains').trim();
 
   const lines = [];
-  const root = document.getElementById('panels-root');
-  if (root) {
-    root.querySelectorAll('.panel, section, fieldset, .card').forEach((sec, idx) => {
+  const collectFrom = container => {
+    if (!container) return;
+    container.querySelectorAll('.panel, section, fieldset, .card, .pl-card').forEach((sec, idx) => {
       const heading = (sec.querySelector('h2, h3, legend, .panel-title')?.textContent || `Sub-Assembly ${idx + 1}`).trim();
       const entries = [];
       sec.querySelectorAll('input, select').forEach(el => {
@@ -76,11 +375,14 @@ async function copyLumenAuditPayload() {
       });
       sec.querySelectorAll('.result, .output, [id*="res"], [id*="out"], [id*="status"], [id*="cuc"]').forEach(el => {
         const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-        if (txt && txt.length < 220) entries.push(`- [VERIFIED OUTPUT] ${txt}`);
+        if (txt && txt.length < 260) entries.push(`- [VERIFIED OUTPUT] ${txt}`);
       });
       if (entries.length) lines.push(`### ${heading}\n${[...new Set(entries)].join('\n')}`);
     });
-  }
+  };
+
+  collectFrom(document.getElementById('panels-root'));
+  collectFrom(document.getElementById('panel-phaselock'));
 
   const body = lines.length ? lines.join('\n\n') : '- [ACTIVE DOMAIN] ' + activeTab + ' (Enter parameters in panels to populate values)';
   const rawPayload = [

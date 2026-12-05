@@ -30,9 +30,45 @@
 * **1.6 Summary**
 * **Fource Kernel Spec (`MS-01`):** Maps alloy stoichiometry onto $\mathbb{S}^1$ / $\mathbb{Z}_{12}$ phase manifolds (`HTE` $C_\theta$, $\Delta\chi$); models ideal lattices as $\mathbb{Z}_6$/$\mathbb{Z}_4$ eigenmodes and dislocations/solutes as phase-lag frustration ($\alpha_{ij}$).
 
-#### Chapter 2: Mechanical Properties & Testing of Metals (`MS-02` — Subsections Pending Audit)
-* **Scope:** Elastic vs. plastic deformation, Hooke's Law, engineering vs. true stress–strain, yield ($S_y$), tensile ($S_{ut}$), hardness, impact toughness, creep, and fatigue.
-* **Fource Kernel Spec (`MS-02`):** Defines the hard constraint manifold $\mathcal{C}$ clamping candidate states via $\mathcal{P}_{\mathcal{C}}(\tilde{\mathbf{x}})$ and feeding `Fource-MD` Chapters $\Delta 01\text{–}06$.
+#### Chapter 2: Ordinary Elastic and Inelastic Behavior of Metallic Materials (`MS-02` — Subsections Verified & CUC-Overhauled)
+
+* **2.1 Elastic and Plastic Action and Rupture** — Reversible atomic bond stretching vs. irreversible slip and ultimate separation.
+  * *CUC / Fource Reformulation:* Defines the three fundamental topological regimes of the state space $\Omega$:
+    1. **Elastic Eigenmode ($\mathcal{C}_{\text{el}}$):** Reversible potential well where unloading restores $\mathbf{x}_t \to \mathbf{x}_0$ with zero residual distortion ($E_{\text{dist}} = 0$).
+    2. **Inelastic / Plastic Flow ($\mathcal{C}_{\text{pl}}$):** Controlled manifold excursion past yield ($S_y$) where slip steps accumulate permanent plastic strain ($\varepsilon_p > 0$) without losing global connectivity.
+    3. **Rupture Cliff ($\partial\Omega_{\text{rupt}}$):** Hard topological fracture boundary where cohesion collapses ($C_{\text{total}} \to 0$).
+* **2.2 Tensile Stress–Strain Curves** — True stress ($\sigma_t = F/A_i$) and true strain ($\varepsilon_t = \ln(L_i/L_0)$) vs. engineering curves; strain-hardening exponent ($n$).
+  * *CUC / Fource Reformulation:* Models the constitutive trajectory $\sigma_t = K \varepsilon_t^n$ (Hollomon relation) as a **nonlinear forcing-dissipation curve**, separating apparent geometric necking from true lattice hardening.
+* **2.3 Tensile Testing: Apparent Stress–Strain Relationship** — Engineering stress ($\sigma = F/A_0$), engineering strain ($\varepsilon = \Delta L/L_0$), proportional limit, elastic limit, and 0.2% offset yield.
+  * *CUC / Fource Reformulation:* Establishes the **0.2% Offset Gate ($\tau_{0.2}$)**—the operational projection threshold $\mathcal{P}_{\mathcal{C}}$ separating reversible design states from permanent geometric drift in `Fource-MD` ($\Delta 01\text{–}06$).
+* **2.4 Mechanical Properties from Tension Test** — Modulus of elasticity ($E$), yield strength ($S_y$), ultimate tensile strength ($S_{ut}$), percent elongation ($\%EL$), percent reduction in area ($\%RA$), modulus of resilience ($U_r = \frac{S_y^2}{2E}$), and modulus of toughness ($U_t$).
+  * *CUC / Fource Reformulation:*
+    - **Resilience ($U_r$):** Maximum elastic energy capacity before leaving the reversible eigenmode.
+    - **Toughness ($U_t$):** Total integrated energy absorption capacity before rupture—mapped directly onto the **$C_\infty$ (Real/Continuous)** and **$C_{\text{ctr}}$ (Contradiction/Failure Margin)** lenses of `LGC-002`.
+* **2.5 Hardness** — Resistance to localized plastic indentation, scratching, and abrasion.
+  * *CUC / Fource Reformulation:* Measures **local surface constraint resistance** ($\mathcal{P}_{\mathcal{C},\text{local}}$) against concentrated contact forcing (directly governing Hertzian contact in `Fource-MD` $\Delta 08\text{–}09$ Bearings and $\Delta 10\text{–}12$ Gears).
+* **2.6 Hardness Testing** — Brinell ($HBW$), Rockwell ($HRA/HRB/HRC$), Vickers ($HV$), and Knoop microhardness indentations.
+  * *CUC / Fource Reformulation:* Standardizes multi-scale probe operators—mapping macro-indentation ($HBW/HRC$) to bulk grain averages and micro-indentation ($HV/HK$) to individual phase domains.
+* **2.7 Precautions for Hardness Testing** — Minimum specimen thickness ($10\times$ indentation depth), edge distance ($3\times$ diameter), surface flatness, and anvil support.
+  * *CUC / Fource Reformulation:* Enforces **Apophatic Boundary Isolation**—preventing boundary wall reflections and substrate compliance artifacts from polluting the local measurement (analogous to spike/boundary gating in `Fource-A` Tab 4).
+* **2.8 Application of Hardness Tests** — Empirical conversion to tensile strength ($S_{ut} \approx 3.45 \times HBW$ in MPa for steels), heat-treatment verification, and nondestructive shop-floor QC.
+  * *CUC / Fource Reformulation:* Provides a fast, nondestructive **Proxy Estimator** that maps shop-floor hardness readings directly into `Fource-MD` yield/tensile inputs with a known confidence penalty in lens $C_T$ (Provenance/Trust).
+* **2.9 Notched-Bar Impact Testing** — Charpy V-notch and Izod pendulum tests measuring dynamic fracture energy (Joules / ft-lbf).
+  * *CUC / Fource Reformulation:* High-slew-rate **Shock Pulse Audit** ($\dot{\varepsilon} \gg 1$) testing whether the lattice can dissipate sudden kinetic impulses without brittle cleavage.
+* **2.10 Application of Notched-Bar Impact Tests** — Ductile-to-Brittle Transition Temperature (DBTT) curves and notch sensitivity ($K_f$).
+  * *CUC / Fource Reformulation:* Defines the **Thermal-Impact Bifurcation Wall ($T_{\text{DBTT}}$)**—for BCC metals, dropping below $T_{\text{DBTT}}$ collapses plastic slew-rate capacity, snapping the material from ductile absorption to brittle cleavage.
+* **2.11 Theory of Elastic Action** — Interatomic force-distance curves ($F(r) = -\frac{dU}{dr}$), equilibrium bond spacing ($r_0$), and thermal expansion asymmetry.
+  * *CUC / Fource Reformulation:* Links continuum Hooke's Law ($E \propto \left.\frac{d^2U}{dr^2}\right|_{r_0}$) directly back to **`HTE-Resonance-Observatory`** electronic bond stiffness and harmonic potential wells.
+* **2.12 Theory of Inelastic Action** — Critical resolved shear stress (Schmid's Law: $\tau_R = \sigma \cos\phi \cos\lambda$), edge/screw dislocation glide, cross-slip, and twinning.
+  * *CUC / Fource Reformulation:* Models plastic yield as **localized phase-slip propagation** along close-packed crystal planes—where dislocations act as mobile topological phase defects ($\Delta\theta = 2\pi/b$) that relieve shear stress without breaking global lattice order.
+* **2.13 Theoretical Strength** — Frenkel's theoretical shear strength ($\tau_{\text{th}} \approx \frac{G}{2\pi}$) vs. actual observed yield strength ($100\times$ to $1000\times$ lower due to dislocations).
+  * *CUC / Fource Reformulation:* Quantifies the **Ideal-vs-Real Defect Gap**—showing why an unfrustrated crystal eigenmode ($\tau_{\text{th}}$) is orders of magnitude stronger than a defect-populated engineering lattice, and setting the absolute physical upper bound for `Fource-MD`.
+* **2.14 Modifying Effects of Service Conditions** — Temperature ($T_{\text{op}}$), strain rate ($\dot{\varepsilon}$), triaxial stress states, and cyclic loading effects on $S_y$ and ductility.
+  * *CUC / Fource Reformulation:* Implements **Environmental Derating Operators** $\mathcal{D}(T_{\text{op}}, \dot{\varepsilon})$ that dynamically shrink the safe constraint manifold $\mathcal{C}$ at elevated homologous temperatures ($T_{\text{op}}/T_m > 0.4$) or high triaxial constraint.
+* **2.15 Methods of Improving Strength** — Solid-solution strengthening, grain-size refinement (Hall–Petch: $\sigma_y = \sigma_0 + k_y d^{-1/2}$), strain hardening (cold work), and precipitation/martensitic phase transformations.
+  * *CUC / Fource Reformulation:* Formalizes **Intentional Phase-Lag Frustration ($\alpha_{ij}$)**—deliberately introducing controlled solute atoms, grain boundaries, or precipitates as **pinning barriers** that block dislocation glide and expand the elastic yield basin $\mathcal{C}_{\text{el}}$.
+* **2.16 Summary** — Synthesis of elastic stiffness, plastic flow mechanisms, and empirical testing gates.
+  * *CUC / Fource Reformulation:* Consolidates Chapter 2 into the **Canonical Constitutive State Packet (`MS-02-JSON`)** ready for ingestion by `fource-md-kernel` and `Lumen`.
 
 #### Chapter 3: Plastic Deformation, Strain Hardening & Annealing (`MS-03` — Subsections Pending Audit)
 * **Scope:** Slip systems, Schmid's Law, twinning, cold working, recovery, recrystallization temperature, and grain growth.

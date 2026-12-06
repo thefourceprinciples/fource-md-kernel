@@ -74,7 +74,6 @@
       gap: 0.5rem;
       margin-top: 0.65rem;
     }
-    /* MS-01–MS-20 Unified Materials Science & 7-Law Drawer */
     #ms-kernel-drawer {
       background: rgba(15, 23, 42, 0.84);
       border: 1px solid rgba(56, 189, 248, 0.35);
@@ -109,9 +108,7 @@
       text-transform: uppercase;
       letter-spacing: 0.03em;
     }
-    .ms-field {
-      margin-bottom: 0.4rem;
-    }
+    .ms-field { margin-bottom: 0.4rem; }
     .ms-field label {
       display: block;
       font-size: 0.72rem;
@@ -155,7 +152,7 @@
     <button class="secondary" id="unit_btn" onclick="toggleUnits()">Units: METRIC (mm / N)</button>
     <button class="secondary" onclick="location.reload()">Reset</button>
     <button onclick="window.print()">Print / Save PDF Report</button>
-    <button id="lumen_payload_btn" onclick="copyLumenAuditPayload()">Copy Lumen Audit Payload</button>
+    <button id="lumen_payload_btn" title="Copies active modules in compact JSON (Hold Shift for all 11 modules)" onclick="copyLumenAuditPayload(event)">Copy Lumen Audit Payload</button>
   </div>
 </header>
 <div class="container">
@@ -166,7 +163,6 @@
     <div><label>Audit Date</label><input type="text" id="audit_date" /></div>
   </div>
 
-  <!-- MASTER ORCHESTRATOR BAR (Extensions 1–5 + CIF-MS-000 Live Sync) -->
   <div id="fource-orchestrator-bar" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;justify-content:space-between;background:rgba(15,23,42,0.78);border:1px solid rgba(56,189,248,0.3);border-radius:8px;padding:0.6rem 0.85rem;margin-bottom:0.65rem;">
     <div style="display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center;">
       <input type="file" id="hte-json-upload" accept=".json,application/json" style="display:none" onchange="importHTECompoundJSON(event)" />
@@ -178,7 +174,6 @@
     </div>
     <div id="orchestrator-status" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.78rem;color:#38bdf8;">Orchestrator Ready: 20-Chapter CIF-MS-000 + CIF-MD-000 Armed</div>
   </div>
-  <!-- CIF-MS-000 UNIFIED MATERIALS SCIENCE & 7 DERIVED FOURCE LAWS DRAWER -->
   <div id="ms-kernel-drawer">
     <div class="ms-drawer-header" onclick="toggleMSDrawer()">
       <strong style="font-size:0.86rem;color:#38bdf8;">&#9881; CIF-MS-000 // Materials Science &amp; 7 Derived Fource Laws Kernel (MS-01 &ndash; MS-20)</strong>
@@ -187,7 +182,6 @@
 
     <div id="ms-drawer-body">
       <div class="ms-drawer-grid">
-        <!-- BOX 1: MS-01, MS-02, MS-06, MS-08 (Presets, Strengthening, HBW, Homogeneity) -->
         <div class="ms-box">
           <h4>Part I: Presets, Strengthening &amp; Phase (MS-01/02/06/08)</h4>
           <div class="ms-field">
@@ -236,7 +230,6 @@
           </div>
         </div>
 
-        <!-- BOX 2: MS-03 Fatigue, MS-04 Thermal/Creep, MS-07 Diffusion/Temper -->
         <div class="ms-box">
           <h4>Part II: Fatigue, Creep &amp; Kinetics (MS-03/04/07)</h4>
           <div class="pl-row" style="margin-bottom:0.35rem;">
@@ -269,7 +262,6 @@
             </div>
           </div>
         </div>
-        <!-- BOX 3: MS-05 Corrosion/Galvanic, MS-09 Fabrication, MS-14 Grain/Moisture -->
         <div class="ms-box">
           <h4>Part III: Galvanic, Fabrication &amp; Orthotropy (MS-05/09/14)</h4>
           <div class="ms-field">
@@ -309,7 +301,6 @@
           </div>
         </div>
 
-        <!-- BOX 4: MS-16 Ashby Geometry, MS-17 Radiation dpa, MS-18/20 Smart & Composite -->
         <div class="ms-box">
           <h4>Part IV: Ashby, Radiation &amp; Smart Gates (MS-16/17/18/20)</h4>
           <div class="ms-field">
@@ -344,7 +335,6 @@
         </div>
       </div>
 
-      <!-- LIVE TELEMETRY STRIP FOR MS-01–MS-20 & 7 DERIVED LAWS -->
       <div id="ms-live-telemetry" class="pl-telemetry" style="margin-top:0.65rem;">Initializing CIF-MS-000 Constitutive &amp; LGC-002 Survival Telemetry...</div>
       <div id="ms-law-badges" class="ms-badge-row"></div>
     </div>
@@ -364,8 +354,6 @@
     <div class="tab" onclick="openPhaseLockTab(this)">Δ19 Phase-Lock &amp; LGC</div>
   </div>
   <div id="panels-root"></div>
-
-  <!-- Δ19 SAKAGUCHI-KURAMOTO PHASE-LOCK & Δ07 SHAFT BRIDGE -->
   <section id="panel-phaselock" class="panel">
     <div class="pl-grid">
       <div class="pl-card">
@@ -419,7 +407,6 @@
    CIF-MS-000 + CIF-MD-000 UNIFIED KERNEL ENGINE (SPEC_SHEET.MD V1.0.0-CANONICAL)
    ============================================================================ */
 
-/* SPEC_SHEET.MD SECTION 6.1: CANONICAL JSON & 64-CHAR WEB CRYPTO SHA-256 */
 function normalizeForHash(obj) {
   if (typeof obj === 'number' && Number.isFinite(obj)) {
     return Math.round(obj * 1e6) / 1e6;
@@ -447,7 +434,6 @@ async function computeCanonicalSHA256(payload) {
   return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-/* SPEC_SHEET.MD SECTION 5.1: FOUR-FACTOR CUC & DISTORTION SCORER */
 function computeUnifiedCUC(cK, cT, cPhi = 1.0, ctrDensity = 0.0, gamma = 2.0) {
   const cCtr = Math.exp(-gamma * Math.max(0, ctrDensity));
   const cTotal = Math.max(0, Math.min(1, cK * cT * cPhi * cCtr));
@@ -461,7 +447,6 @@ function computeUnifiedCUC(cK, cT, cPhi = 1.0, ctrDensity = 0.0, gamma = 2.0) {
     E_distortion: +(eDistortion).toFixed(6)
   };
 }
-
 const MS_PRESET_DB = {
   "1045_STEEL":    { name: "AISI 1045 Carbon Steel", family: "METAL_BCC", E: 205, G: 80, Sy: 310, Sut: 565, rho: 7.85, Tm: 1510, cte: 11.5, nu: 0.29, knee: true,  dbtt: -15, Kic: 55, Tc_mag: 770 },
   "4140_QT":       { name: "AISI 4140 Cr-Mo Q&T", family: "METAL_BCC", E: 210, G: 80, Sy: 655, Sut: 850, rho: 7.85, Tm: 1480, cte: 12.2, nu: 0.29, knee: true,  dbtt: -40, Kic: 75, Tc_mag: 760 },
@@ -493,7 +478,6 @@ function toggleMSDrawer() {
   body.style.display = body.style.display === 'none' ? 'block' : 'none';
 }
 
-/* Tab wrapper so Δ18–Δ01 panels and Δ19 Phase-Lock coexist cleanly */
 function openMdTab(tabName, el) {
   const pl = document.getElementById('panel-phaselock');
   const root = document.getElementById('panels-root');
@@ -505,6 +489,7 @@ function openMdTab(tabName, el) {
 }
 
 function openPhaseLockTab(el) {
+  if (window.VISITED_PANELS) window.VISITED_PANELS.add('phaselock');
   document.querySelectorAll('.tabs .tab').forEach(t => t.classList.remove('active'));
   if (el) el.classList.add('active');
   const root = document.getElementById('panels-root');
@@ -540,7 +525,6 @@ async function evaluateMaterialCandidate(presetKey, opts = {}) {
   const alerts = [];
   const activeLaws = [];
 
-  // MS-02 (2.8 & 2.15): HBW Proxy or Heat-Treat / Cold-Work Multiplier
   if (!Number.isNaN(hbw) && hbw > 0 && p.family.startsWith('METAL')) {
     effSut = hbw * 3.45;
     effSy = effSut * 0.72;
@@ -549,13 +533,11 @@ async function evaluateMaterialCandidate(presetKey, opts = {}) {
     effSut *= (1 + (mult - 1) * 0.75);
   }
 
-  // MS-06 (6.4): Lever Rule Phase Partitioning
   const isHomogeneous = (wAlpha >= 0.99 || wAlpha <= 0.01);
   if (!isHomogeneous) {
     effSy = effSy * (0.75 + 0.25 * wAlpha);
   }
 
-  // MS-07 (7.2 & 7.12): Diffusion Case Depth & Tempering Dissipation (Law 3)
   const diffCoeff = 2.0e-5 * Math.exp(-140000 / (8.314 * (920 + 273.15)));
   const caseDepthMm = +(2 * Math.sqrt(diffCoeff * caseHr * 3600) * 1000).toFixed(2);
   if (mult >= 1.8 && p.family.startsWith('METAL')) {
@@ -564,7 +546,6 @@ async function evaluateMaterialCandidate(presetKey, opts = {}) {
     activeLaws.push('Law 3: Dissipation-Rate Bifurcation (Q&T)');
   }
 
-  // MS-11 / MS-12: Abrams' Water-Cement Law & Prestress Shielding (Law 2)
   if (p.family === 'CONCRETE') {
     const fc28 = 96 / Math.pow(7, wcRatio);
     effSy = +fc28.toFixed(1);
@@ -572,7 +553,6 @@ async function evaluateMaterialCandidate(presetKey, opts = {}) {
     activeLaws.push('Law 2: Pre-Stress Shielding (Concrete)');
   }
 
-  // MS-13: Polymer Glass Transition Tg Gate
   let cThermal = 1.0;
   if (p.Tg && tempC > p.Tg - 15) {
     cThermal *= 0.25;
@@ -581,7 +561,6 @@ async function evaluateMaterialCandidate(presetKey, opts = {}) {
     alerts.push(`MS-13 GLASS TRANSITION SOFTENING (T=${tempC}°C > Tg=${p.Tg}°C)`);
   }
 
-  // MS-14: Orthotropic Wood Hankinson Grain-Angle & Moisture Scaling
   if (p.family === 'WOOD_ORTHO') {
     const rad = (grainDeg * Math.PI) / 180;
     const sPar = p.Sy;
@@ -593,7 +572,6 @@ async function evaluateMaterialCandidate(presetKey, opts = {}) {
     if (woodMC > 19) alerts.push(`MS-14 BIOLOGICAL DECAY RISK (MC=${woodMC}% > 19%)`);
   }
 
-  // MS-18: Composite Rule of Mixtures (Voigt / Reuss)
   if (p.family === 'COMPOSITE' && p.Ef && p.Em) {
     const e1 = p.Ef * vf + p.Em * (1 - vf);
     const e2 = (p.Ef * p.Em) / (p.Ef * (1 - vf) + p.Em * vf);
@@ -601,8 +579,6 @@ async function evaluateMaterialCandidate(presetKey, opts = {}) {
     effG = effE / (2 * (1 + p.nu));
     effSy = p.Sy * (vf / 0.60);
   }
-
-  // MS-09 & MS-19: Non-Associative Fabrication & Additive Z-Axis Gate (Law 6)
   let fabFatigueMult = 1.0;
   if (fab === 'FORGED') { fabFatigueMult = 1.10; }
   else if (fab === 'CAST') { fabFatigueMult = 0.80; effSy *= 0.90; }
@@ -626,7 +602,6 @@ async function evaluateMaterialCandidate(presetKey, opts = {}) {
     fabFatigueMult = 0.95;
   }
 
-  // MS-17: Radiation Displacement Damage (dpa) & DBTT Shift (Law 4)
   let effDbtt = p.dbtt;
   if (dpa > 0) {
     if (p.family === 'POLYMER_SCISSION' && dpa > 0.01) {
@@ -639,7 +614,6 @@ async function evaluateMaterialCandidate(presetKey, opts = {}) {
     }
   }
 
-  // MS-02 (2.10) & MS-04 (4.7): Brittle Cliff & Thermal Shock Slew Gate (Law 4)
   if (tempC < effDbtt && p.family !== 'CERAMIC_GLASS' && p.family !== 'CONCRETE') {
     cThermal *= 0.35;
     alerts.push(`LAW 4 BRITTLE CLIFF: Temp (${tempC}°C) < DBTT (${effDbtt.toFixed(0)}°C)`);
@@ -654,7 +628,6 @@ async function evaluateMaterialCandidate(presetKey, opts = {}) {
     activeLaws.push('Law 4: Thermal Slew Violation');
   }
 
-  // MS-04 (4.1): Homologous Temperature Creep Gate (Th >= 0.40)
   const Th = (tempC + 273.15) / (p.Tm + 273.15);
   if (Th >= 0.40) {
     const creepDerate = Math.max(0.25, 1 - 1.35 * (Th - 0.40));
@@ -666,12 +639,10 @@ async function evaluateMaterialCandidate(presetKey, opts = {}) {
     effSy *= mildDerate;
   }
 
-  // MS-03 (3.3 / 3.4): Endurance Limit Se & Marin Surface Factor
   const SePrime = Math.min(0.50 * effSut, 1400);
   const Se = +(ka * fabFatigueMult * SePrime).toFixed(1);
   const cFatigue = p.knee ? 1.0 : 0.72;
 
-  // MS-05 (5.5 / 5.9): Galvanic Corrosion & Law 5 Apophatic Boundary Isolation
   const effGalv = iso === 1 ? 0 : dE;
   if (iso === 1) activeLaws.push('Law 5: Apophatic Boundary Isolation');
   const cEnv = +(Math.exp(-1.4 * effGalv)).toFixed(3);
@@ -679,7 +650,6 @@ async function evaluateMaterialCandidate(presetKey, opts = {}) {
     alerts.push(`MS-05 GALVANIC CORROSION RISK (ΔE = ${effGalv.toFixed(2)}V -> C_env=${cEnv})`);
   }
 
-  // MS-15 / MS-20: Curie Temp, Superconducting Zero-Dissipation & MR Fluid (Law 7)
   let zeroDissipation = false;
   if (p.family === 'QUANTUM_SC' && tempC <= p.Tc_mag) {
     zeroDissipation = true;
@@ -689,13 +659,12 @@ async function evaluateMaterialCandidate(presetKey, opts = {}) {
   }
   const mrYieldKPa = +(4.5 + 48 * Math.pow(bField, 1.75)).toFixed(1);
 
-  // MS-16: Ashby Merit Index & LGC-002 Multiplicative Survival Product (Law 1)
   let ashbyM = effSy / p.rho;
   if (ashbyMode === 'BEAM') ashbyM = Math.sqrt(effE) / p.rho;
   else if (ashbyMode === 'SHAFT') ashbyM = Math.sqrt(effG) / p.rho;
   else if (ashbyMode === 'PLATE') ashbyM = Math.cbrt(effE) / p.rho;
 
-    const meritScale = { TIE: 45, BEAM: 1.85, SHAFT: 1.15, PLATE: 0.75 }[ashbyMode] || 1.15;
+  const meritScale = { TIE: 45, BEAM: 1.85, SHAFT: 1.15, PLATE: 0.75 }[ashbyMode] || 1.15;
   const normMerit = Math.min(1.0, ashbyM / meritScale);
   const cGlobal = +(normMerit * cThermal * cEnv * cFatigue).toFixed(4);
   if (cGlobal < 0.25) activeLaws.push('Law 1: Weakest-Lens Veto Warning');
@@ -706,36 +675,16 @@ async function evaluateMaterialCandidate(presetKey, opts = {}) {
   const roundedSut = +effSut.toFixed(1);
 
   const msHash = await computeCanonicalSHA256({
-    preset: presetKey,
-    E_GPa: roundedE,
-    G_GPa: roundedG,
-    Sy_MPa: roundedSy,
-    Sut_MPa: roundedSut,
-    Se_MPa: Se,
-    C_F: cGlobal,
-    alerts: [...alerts]
+    preset: presetKey, E_GPa: roundedE, G_GPa: roundedG, Sy_MPa: roundedSy,
+    Sut_MPa: roundedSut, Se_MPa: Se, C_F: cGlobal, alerts: [...alerts]
   });
 
   return {
-    presetKey,
-    name: p.name,
-    family: p.family,
-    E: roundedE,
-    G: roundedG,
-    Sy: roundedSy,
-    Sut: roundedSut,
-    Se,
-    Th: +Th.toFixed(3),
-    caseDepthMm,
-    cEnv,
-    cThermal: +cThermal.toFixed(3),
-    ashbyM: +ashbyM.toFixed(2),
-    cGlobal,
-    mrYieldKPa,
-    zeroDissipation,
-    alerts,
-    activeLaws: [...new Set(activeLaws)],
-    ms_hash: msHash
+    presetKey, name: p.name, family: p.family, E: roundedE, G: roundedG,
+    Sy: roundedSy, Sut: roundedSut, Se, rho: Math.round(p.rho * 1000),
+    Th: +Th.toFixed(3), caseDepthMm, cEnv, cThermal: +cThermal.toFixed(3),
+    ashbyM: +ashbyM.toFixed(2), cGlobal, mrYieldKPa, zeroDissipation,
+    alerts, activeLaws: [...new Set(activeLaws)], ms_hash: msHash
   };
 }
 async function computeMSKernelState() {
@@ -764,10 +713,12 @@ async function computeMSKernelState() {
   if (st.zeroDissipation && document.getElementById('pl_nu')) {
     document.getElementById('pl_nu').value = '0.00';
   }
+  if (typeof window.syncAllPanelsToMaterial === 'function') {
+    window.syncAllPanelsToMaterial(st);
+  }
   return st;
 }
 
-/* EXTENSION 5: MS-16 Multi-Objective Ashby + LGC-002 Auto-Select Solver */
 async function runAshbyLGCAutoSelect() {
   const keys = Object.keys(MS_PRESET_DB);
   const ranked = await Promise.all(keys.map(key => evaluateMaterialCandidate(key)));
@@ -789,7 +740,6 @@ async function runAshbyLGCAutoSelect() {
   }
 }
 
-/* DETERMINISTIC PRNG FOR Δ19 CROSS-PLATFORM PARITY (MULBERRY32) */
 function createSeededPRNG(seedInput) {
   const parsed = parseInt(seedInput, 10);
   if (Number.isNaN(parsed)) {
@@ -804,7 +754,6 @@ function createSeededPRNG(seedInput) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-/* Δ19 Sakaguchi–Kuramoto + Δ07 Shafts Bridge + LGC-002 Engine */
 let plThetas = [];
 let plOmegas = [];
 let plLastMetrics = {};
@@ -847,7 +796,6 @@ function syncFromDelta07Shafts() {
 
   const isImperial = isImperialUnits();
   const activeG_GPa = msComputedState.G || 79.3;
-  // Convert inputs to canonical SI (mm, N·mm, MPa) per Spec_Sheet.md Section 2
   const diamMm = isImperial ? effDiam * 25.4 : effDiam;
   const lenMm = isImperial ? effLen * 25.4 : effLen;
   const torqueNmm = isImperial ? effTorque * 112.984829 : effTorque * 1000.0;
@@ -883,7 +831,6 @@ function injectPhaseShock() {
   const rng = createSeededPRNG(document.getElementById('pl_seed')?.value ?? '');
   plThetas = plThetas.map(th => (th + (rng() - 0.5) * 2.2 + 2 * Math.PI) % (2 * Math.PI));
 }
-
 function stepPhaseLock() {
   const N = plThetas.length;
   if (!N) return;
@@ -967,6 +914,7 @@ function stepPhaseLock() {
 
   drawPhaseRing(psi, rRaw);
 }
+
 function drawPhaseRing(psi, rRaw) {
   const canvas = document.getElementById('pl_canvas');
   if (!canvas) return;
@@ -1015,12 +963,8 @@ async function exportPhaseJSON() {
     thetas_rad: plThetas.map(v => +v.toFixed(6))
   };
   const stateHash = await computeCanonicalSHA256(coreData);
-  const payload = {
-    ...coreData,
-    timestamp_utc: new Date().toISOString(),
-    state_hash: stateHash
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const payload = { ...coreData, timestamp_utc: new Date().toISOString(), state_hash: stateHash };
+  const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = `fource_md_ms_phaselock_${Date.now()}.json`; a.click();
@@ -1038,8 +982,6 @@ function exportPhaseCSV() {
   a.href = url; a.download = `fource_md_esp32_lut_${Date.now()}.csv`; a.click();
   URL.revokeObjectURL(url);
 }
-
-/* EXTENSION 3: Import HTE-Resonance-Observatory JSON -> CIF-MS-000 + Δ01–03 Materials */
 function importHTECompoundJSON(evt) {
   const file = evt.target.files[0];
   if (!file) return;
@@ -1088,26 +1030,19 @@ function importHTECompoundJSON(evt) {
   };
   reader.readAsText(file);
 }
-/* EXTENSION 1: Master Assembly Chain (CIF-MS-000 -> Δ01 Materials -> Δ07 Shafts -> Δ19 Phase-Lock) */
+
 async function runMasterAssemblyChain() {
+  if (window.VISITED_PANELS) {
+    ['foundations', 'shaft', 'phaselock'].forEach(id => window.VISITED_PANELS.add(id));
+  }
   await computeMSKernelState();
   const root = document.getElementById('panels-root');
   const isImp = isImperialUnits();
   const finalE = isImp ? +(msComputedState.E * 0.145038).toFixed(2) : msComputedState.E;
   const finalSy = isImp ? +(msComputedState.Sy * 0.145038).toFixed(1) : msComputedState.Sy;
-  const finalSut = isImp ? +(msComputedState.Sut * 0.145038).toFixed(1) : msComputedState.Sut;
   const finalSe = isImp ? +(msComputedState.Se * 0.145038).toFixed(1) : msComputedState.Se;
 
   if (root) {
-    root.querySelectorAll('input').forEach(inp => {
-      const key = ((inp.id || '') + ' ' + (inp.closest('div, label, tr')?.textContent || '')).toLowerCase();
-      if (key.includes('safety') || key.includes('factor')) return;
-      if (key.includes('ultimate') || key.includes('s_ut') || key.includes('sut')) inp.value = finalSut;
-      else if (key.includes('yield') || key.includes('sy') || key.includes('allowable')) inp.value = finalSy;
-      else if ((key.includes('modulus') || key.includes('elastic') || key.includes('young')) && !key.includes('shear')) inp.value = finalE;
-      else if (key.includes('endurance') || key.includes('s_e')) inp.value = finalSe;
-    });
-
     root.querySelectorAll('button').forEach(btn => {
       const txt = (btn.textContent || '').toLowerCase();
       if (txt.includes('calc') || txt.includes('audit') || txt.includes('check') || txt.includes('solve')) {
@@ -1127,7 +1062,6 @@ async function runMasterAssemblyChain() {
   }
 }
 
-/* EXTENSION 2: Worst-Case Tolerance & Load Shock Envelope */
 function runWorstCaseEnvelope() {
   const root = document.getElementById('panels-root');
   if (!root) return;
@@ -1179,8 +1113,6 @@ function runWorstCaseEnvelope() {
     st.style.color = uniqueFails.length ? '#f87171' : '#34d399';
   }
 }
-
-/* EXTENSION 4: Shop-Floor BOM, Tolerance & Inspection CSV Packager */
 async function exportShopFloorBOMCSV() {
   const getVal = id => (document.getElementById(id)?.value || '').trim();
   const jobId = getVal('job_id') || 'JOB-001';
@@ -1195,21 +1127,20 @@ async function exportShopFloorBOMCSV() {
     rows.push([jobId, partName, units, 'CIF-MS-000_Materials', k, Array.isArray(v) ? v.join('; ') : String(v)]);
   });
 
+  const activeSet = window.VISITED_PANELS instanceof Set && window.VISITED_PANELS.size > 0 ? window.VISITED_PANELS : null;
   const scrapeSection = container => {
     if (!container) return;
-    container.querySelectorAll('.panel, section, .card, .pl-card').forEach((sec, idx) => {
+    container.querySelectorAll('.panel').forEach((sec, idx) => {
+      const panelKey = (sec.id || '').replace(/^panel-/, '');
+      if (activeSet && panelKey && !activeSet.has(panelKey)) return;
       const mod = (sec.querySelector('h2, h3, legend')?.textContent || `Chapter_${idx + 1}`).replace(/,/g, ';').trim();
       sec.querySelectorAll('input, select').forEach(el => {
         if (el.type === 'file' || el.value === '') return;
         const lbl = (el.closest('div, label, tr')?.querySelector('label, th, span')?.textContent || el.id || 'Param').replace(/,/g, ';').trim();
         rows.push([jobId, partName, units, mod, lbl, String(el.value).replace(/,/g, ';')]);
       });
-      sec.querySelectorAll('.result, .output, [id*="res"], [id*="out"], [id*="status"]').forEach(el => {
-        const txt = (el.textContent || '').replace(/\s+/g, ' ').replace(/,/g, ';').trim();
-        if (txt && txt.length < 220) {
-          rows.push([jobId, partName, units, mod, 'VERIFIED_VERDICT', txt]);
-        }
-      });
+      const statusTxt = sec.querySelector('[id$="_status_text"]')?.textContent?.trim();
+      if (statusTxt) rows.push([jobId, partName, units, mod, 'VERIFIED_VERDICT', statusTxt.replace(/,/g, ';')]);
     });
   };
 
@@ -1233,32 +1164,55 @@ async function exportShopFloorBOMCSV() {
   URL.revokeObjectURL(url);
 
   const st = document.getElementById('orchestrator-status');
-  if (st) st.textContent = `Shop BOM CSV Exported (${rows.length - 1} rows | SHA-256: ${digest.slice(0, 14)}…)`;
+  if (st) st.textContent = `Shop BOM CSV Exported (${rows.length - 1} active rows | SHA-256: ${digest.slice(0, 14)}…)`;
 }
+
 computeMSKernelState();
 resetPhaseLock();
 setInterval(stepPhaseLock, 50);
 
-async function copyLumenAuditPayload() {
+let _pendingLumenPart2 = null;
+
+async function copyLumenAuditPayload(evt) {
   const btn = document.getElementById('lumen_payload_btn');
+  if (_pendingLumenPart2) {
+    const part2Text = _pendingLumenPart2;
+    _pendingLumenPart2 = null;
+    try {
+      await navigator.clipboard.writeText(part2Text);
+      if (btn) {
+        btn.textContent = 'Copied Part 2/2!';
+        setTimeout(() => { btn.textContent = 'Copy Lumen Audit Payload'; }, 2200);
+      }
+    } catch (_) {
+      window.prompt('Copy Lumen Audit Payload (Part 2/2):', part2Text);
+    }
+    return;
+  }
+
+  const includeAll = Boolean(evt && evt.shiftKey);
+  const activeSet = (!includeAll && window.VISITED_PANELS instanceof Set && window.VISITED_PANELS.size > 0)
+    ? window.VISITED_PANELS
+    : null;
+
   const getVal = id => (document.getElementById(id)?.value || '').trim();
   const jobId = getVal('job_id') || 'JOB-UNSPECIFIED';
   const partName = getVal('part_name') || 'Assembly Rev A';
   const engineer = getVal('engineer_name') || 'The Fource Principles';
   const auditDate = getVal('audit_date') || new Date().toISOString().slice(0, 10);
   const units = (document.getElementById('unit_btn')?.textContent || 'Units: METRIC').trim();
-  const activeTab = (document.querySelector('.tab.active')?.textContent || 'All Domains').trim();
+  const activeTab = (document.querySelector('.tab.active')?.textContent || 'Active Domains').trim();
   const htCond = document.getElementById('ms02-condition')?.selectedOptions?.[0]?.textContent?.trim() || 'Baseline';
   const surfCond = document.getElementById('ms03-surface')?.selectedOptions?.[0]?.textContent?.trim() || 'Machined';
   const fabRoute = document.getElementById('ms09-fab')?.selectedOptions?.[0]?.textContent?.trim() || 'Machined from Bar';
 
-  if (!msComputedState.ms_hash) {
-    await computeMSKernelState();
-  }
+  if (!msComputedState.ms_hash) await computeMSKernelState();
 
   const assemblyLedger = [];
-  const panels = Array.from(document.querySelectorAll('#panels-root > .panel, #panel-phaselock'));
-
+  const allPanels = Array.from(document.querySelectorAll('#panels-root > .panel, #panel-phaselock'));
+  const panels = activeSet
+    ? allPanels.filter(sec => activeSet.has((sec.id || '').replace(/^panel-/, '')))
+    : allPanels;
   for (let idx = 0; idx < panels.length; idx++) {
     const sec = panels[idx];
     const heading = (sec.querySelector('h2, h3')?.textContent || `Sub-Assembly ${idx + 1}`).trim();
@@ -1294,7 +1248,6 @@ async function copyLumenAuditPayload() {
       violations.push('Δ19 rotors in DRIFTING regime (r_alpha <= 0.45)');
     }
 
-    // Parse exact C_K and C_T from panel telemetry so JSON coherence matches DOM 1:1
     const cucText = sec.querySelector('.cuc-bar')?.textContent || '';
     const ckMatch = cucText.match(/C_K\s*=\s*([0-9.]+)/);
     const ctMatch = cucText.match(/C_T\s*=\s*([0-9.]+)/);
@@ -1344,6 +1297,7 @@ async function copyLumenAuditPayload() {
       engineer,
       audit_date: auditDate,
       units,
+      scope: activeSet ? `Active Modules (${assemblyLedger.length})` : 'Full 11-Module Assembly',
       active_domain: activeTab,
       print_witness: `Controlled Print Spec: ${partName} (${jobId}) | Spec_Sheet.md v1.0.0-canonical`
     },
@@ -1380,29 +1334,55 @@ async function copyLumenAuditPayload() {
     }
   };
 
-  const finalPayload = [
+  const headerLines = [
     `# FOURCE-MD + MS DETERMINISTIC AUDIT PAYLOAD (Spec_Sheet.md v1.0.0)`,
     `- **Job / Project:** ${jobId} | **Part / Rev:** ${partName}`,
     `- **Material & Process:** ${msComputedState.name} | ${htCond} | ${surfCond} | ${fabRoute}`,
     `- **Prepared By:** ${engineer} | **Date:** ${auditDate} | **${units}**`,
     `- **Global Verdict:** ${allPassed ? 'PASSED' : 'REVIEW / VETO'} (min C_total = ${minCTotal.toFixed(6)})`,
-    `- **Audit Root SHA-256:** \`${auditRootHash}\``,
-    ``,
+    `- **Audit Root SHA-256:** \`${auditRootHash}\``
+  ];
+
+  const MAX_SAFE_CHARS = 6200;
+  let primaryText = [
+    ...headerLines,
     '```json',
-    JSON.stringify(auditEnvelope, null, 2),
-    '```',
-    `*Ready for Lumen 2. Lab Engineer & Hoshi Canonical Vault Ingestion.*`
+    JSON.stringify(auditEnvelope),
+    '```'
   ].join('\n');
 
+  if (primaryText.length > MAX_SAFE_CHARS && assemblyLedger.length > 1) {
+    const mid = Math.ceil(assemblyLedger.length / 2);
+    const env1 = { ...auditEnvelope, chunk: '1/2', assembly_ledger: assemblyLedger.slice(0, mid) };
+    const env2 = { ...auditEnvelope, chunk: '2/2', assembly_ledger: assemblyLedger.slice(mid) };
+    primaryText = [
+      ...headerLines,
+      `- **Chunk:** Part 1 of 2 (Hold final verdict until Part 2/2 is pasted)`,
+      '```json',
+      JSON.stringify(env1),
+      '```'
+    ].join('\n');
+    _pendingLumenPart2 = [
+      `# FOURCE-MD + MS AUDIT PAYLOAD — PART 2 OF 2 (${jobId} | SHA-256: \`${auditRootHash}\`)`,
+      '```json',
+      JSON.stringify(env2),
+      '```'
+    ].join('\n');
+  }
+
   try {
-    await navigator.clipboard.writeText(finalPayload);
+    await navigator.clipboard.writeText(primaryText);
     if (btn) {
-      const orig = btn.textContent;
-      btn.textContent = 'Copied SHA-256 Audit!';
-      setTimeout(() => { btn.textContent = orig; }, 2200);
+      if (_pendingLumenPart2) {
+        btn.textContent = 'Copied Part 1/2 — Click for Part 2/2';
+      } else {
+        const orig = btn.textContent;
+        btn.textContent = `Copied (${assemblyLedger.length} mods | SHA-256)!`;
+        setTimeout(() => { btn.textContent = orig; }, 2200);
+      }
     }
   } catch (_) {
-    window.prompt('Copy Lumen Audit Payload (Ctrl+C):', finalPayload);
+    window.prompt('Copy Lumen Audit Payload (Ctrl+C):', primaryText);
   }
 }
 </script>

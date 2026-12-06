@@ -26,7 +26,7 @@
 * **Expected Verdict:** `PASS — MESH COHERENT` (Pitch velocity $V < 30\text{ m/s}$, $Z_p \ge 18$)
 
 ### B. `Δ07` — Spindle Fatigue & Bearing Slope (`DIN 743`)
-* **Inputs:** Bending Moment $M_a = 160\text{ N}\cdot\text{m}$, Steady Torque $T_m = 117\text{ N}\cdot\text{m}$, Bearing Span $L = 165\text{ mm}$, Radial Load $F_{\text{rad}} = 3{,}400\text{ N}$, Fatigue Safety Factor $N = 2.0$, Max Bearing Slope $= 0.001\text{ rad}$ (auto-synced $S_e = 476\text{ MPa}$ and $S_{ut} = 850\text{ MPa}$).
+* **Inputs:** Bending Moment $M_a = 160\text{ N}\cdot\text{m}$, Steady Torque $T_m = 117\text{ N}\cdot\text{m}$, Bearing Span $L = 140\text{ mm}$, Radial Load $F_{\text{rad}} = 3{,}400\text{ N}$, Fatigue Safety Factor $N = 2.0$, Max Bearing Slope $= 0.001\text{ rad}$ (auto-synced $S_e = 476\text{ MPa}$ and $S_{ut} = 850\text{ MPa}$).
 * **Expected Verdict:** `PASS — WAVEGUIDE RIGID` ($\theta_{\text{slope}} < 0.001\text{ rad}$)
 
 ### C. `Δ08–Δ09` — Spindle Rolling & Hydrodynamic Journal Bearings (`ISO 281`)

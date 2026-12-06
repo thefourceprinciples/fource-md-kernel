@@ -121,13 +121,57 @@
   - **Target Panels:** `Master Orchestrator` (auto-flags `CREEP REGIME` when $T_h \ge 0.40$) $\rightarrow$ `Δ18 Press Fits` (thermal interference loss), `Δ16 Bolts` (high-temp preload relaxation), `Δ05–06 Stress/Buckling` (thermal shock stress check).
 
 
-#### Chapter 5: Heat Treatment of Steel & Nonferrous Alloys (`MS-05` — Subsections Pending Audit)
-* **Scope:** $\text{Fe–Fe}_3\text{C}$ diagram, austenite, ferrite, pearlite, bainite, martensite, TTT/CCT curves, hardenability, quenching, tempering, and age hardening.
-* **Fource Kernel Spec (`MS-05`):** Models cooling rate $\nu = |dT/dt|$ as the bifurcation parameter separating equilibrium pearlite eigenmodes from metastable martensite.
+#### Chapter 5: Metallic Corrosion (`MS-05` — Subsections Verified & CUC-Overhauled)
 
-#### Chapter 6: Engineering Ferrous & Nonferrous Alloys (`MS-06` — Subsections Pending Audit)
-* **Scope:** Carbon/alloy steels, stainless steels, cast irons, and Al, Cu, Ti, Ni, Mg alloys.
-* **Fource Kernel Spec (`MS-06`):** Canonical Material Property Lookup Table (`MAT-DB`) with SHA-256 provenance digests and LGC-002 coherence scores.
+* **5.1 Definition and Scope** — Deterioration and loss of material integrity via chemical or electrochemical reaction with the surrounding environment.
+  * *CUC / Fource Reformulation:* Models corrosion as **open-boundary mass & section erosion**—where environmental coupling ($\mathcal{F}_{\text{env}}$) gradually thins load-bearing cross-sections ($A(t)$) and injects surface pits that trigger fatigue or rupture cliffs.
+* **5.2 Basic Mechanisms of Corrosion** — Direct chemical attack (dry high-temperature oxidation/scaling) vs. electrochemical attack (wet ionic charge transfer requiring an anode, cathode, electrolyte, and metallic return path).
+  * *CUC / Fource Reformulation:* Identifies the **Four-Node Galvanic Circuit** (`Anode ⊗ Cathode ⊗ Electrolyte ⊗ Electron Path`)—breaking any single link in the constraint graph halts electrochemical dissipation.
+* **5.3 Typical Chemical Reactions for Corrosion** — Anodic oxidation ($\text{M} \rightarrow \text{M}^{n+} + n e^-$) paired with cathodic reduction (hydrogen evolution $2\text{H}^+ + 2e^- \rightarrow \text{H}_2$ in acids; oxygen reduction $\text{O}_2 + 2\text{H}_2\text{O} + 4e^- \rightarrow 4\text{OH}^-$ in neutral/aerated water).
+  * *CUC / Fource Reformulation:* Enforces **Charge Conservation ($\sum q_{\text{ox}} + \sum q_{\text{red}} = 0$)** across the interface—and flags cathodic atomic hydrogen generation ($\text{H}^+ + e^- \rightarrow \text{H}_{\text{ads}}$) as a direct trigger for **`MS-01` / `HTE` Hydrogen Embrittlement (`SHADOW_PHASE`)**.
+* **5.4 Electrochemical Attack: The Electromotive Force Series** — Standard electrode potentials ($E^\circ$ vs. standard hydrogen electrode) ranking metals from active/anodic ($\text{Mg}, \text{Al}, \text{Zn}, \text{Fe}$) to noble/cathodic ($\text{Cu}, \text{Ag}, \text{Pt}, \text{Au}$).
+  * *CUC / Fource Reformulation:* Maps the **EMF Potential Axis ($E^\circ$)** directly onto **`HTE` Pauling Electronegativity ($\chi$)**—quantifying each element's thermodynamic drive to shed or hold valence electrons.
+* **5.5 Electrochemical Attack: Galvanic Cells** — Accelerated corrosion when two dissimilar metals are electrically coupled in an electrolyte; area-ratio effect (small anode + large cathode = severe rapid pitting).
+  * *CUC / Fource Reformulation:* Defines the **Dissimilar-Joint Potential Gap ($\Delta E_{\text{galv}} = |E^\circ_{\text{cathode}} - E^\circ_{\text{anode}}|$)**—directly auditing mixed-metal interfaces in **`Fource-MD` $\Delta 18$ Press Fits** (shaft vs. hub) and **$\Delta 16$ Bolts** (fastener vs. flange).
+* **5.6 Electrochemical Attack: Concentration Cells** — Differential aeration (oxygen starvation under gaskets, lap joints, or crevices) and ion-concentration gradients driving localized anodic attack on a single metal.
+  * *CUC / Fource Reformulation:* Models geometric crevices and unsealed joints as **Boundary-Trapped Gradient Sinks**—where local oxygen depletion turns the shielded pocket anodic relative to the exposed surface.
+* **5.7 Passivation** — Formation of an ultra-thin, dense, self-healing oxide barrier film (e.g., $\text{Cr}_2\text{O}_3$ on stainless steels, $\text{Al}_2\text{O}_3$ on aluminum, $\text{TiO}_2$ on titanium) that shifts an active metal into a noble passive state.
+  * *CUC / Fource Reformulation:* Canonical **Self-Assembling Boundary Shield (`ARMOR_SHIELD`)**—a nanometer-scale surface projection gate ($\mathcal{P}_{\mathcal{C},\text{surf}}$) that blocks bulk ion transport while preserving internal metallic ductility.
+* **5.8 Specific Forms of Corrosion** — Uniform attack, pitting, crevice corrosion, intergranular corrosion (weld decay / chromium carbide sensitization), dezincification/selective leaching, erosion-corrosion, and stress-corrosion cracking (SCC).
+  * *CUC / Fource Reformulation:* Catalogs **Localized Topological Failure Modes**—specifically linking weld-zone sensitization to **`Fource-MD` $\Delta 17$ Welds** and tensile-plus-corrosive cracking (SCC) to **`MS-02` / `MS-03`**.
+* **5.9 Anticorrosion Methods** — Material/galvanic matching, electrical isolation (dielectric bushings/washers), coatings/cladding, chemical inhibitors, and cathodic protection (sacrificial Zn/Mg anodes or impressed current).
+  * *CUC / Fource Reformulation:* Implements **Active Boundary Stabilization**—either severing the galvanic coupling operator (`x ⊗ y = 0` via dielectric isolation) or injecting a sacrificial anodic bias ($E_{\text{shift}} < 0$) that clamps the protected structure inside its immune basin.
+* **5.10 Summary** — Synthesis of galvanic potential differences, passivation stability, and environmental protection gates.
+  * *CUC / Fource Reformulation:* Consolidates environmental durability into the **Electrochemical Integrity Lens ($C_{\text{env}}$)** for `LGC-002` and `Fource-MD`.
+* **[KERNEL WIRING TARGET — MS-05]:**
+  - **Inputs:** Service Environment (`Dry Indoor`, `Humid / Atmospheric`, `Marine / Chloride`, `Acidic / Chemical`), Mating Couple Potential Gap ($\Delta E_{\text{galv}}$ in Volts, or $\Delta\chi$ from `HTE`), Cathode-to-Anode Area Ratio ($A_c / A_a$).
+  - **Equations:** Galvanic Risk Severity $G_{\text{risk}} = \Delta E_{\text{galv}} \cdot \left(1 + \ln\max(1, A_c / A_a)\right)$; Environmental Coherence $C_{\text{env}} = \exp(-\kappa_{\text{env}} G_{\text{risk}})$.
+  - **Target Panels:** `Master Orchestrator` (`C_env` Environmental Lens) $\rightarrow$ `Δ18 Press Fits` (shaft/hub galvanic warning), `Δ16 Bolts` (fastener/plate galvanic audit), `Δ17 Welds` (HAZ sensitization flag).
+
+#### Chapter 6: Alloying and Slowly Cooled Alloys (`MS-06` — Subsections Verified & CUC-Overhauled)
+
+* **6.1 Pure Metals and Alloys Compared** — Pure elements (sharp melting point, high electrical/thermal conductivity, lower strength) vs. multi-element alloys (freezing range, solid-solution/phase strengthening, tailored corrosion & wear resistance).
+  * *CUC / Fource Reformulation:* Contrasts **Singlet Eigenmodes (`SINGLET_SEED`, $N=1$)** against **Multi-Component Coupled Lattices ($N \ge 2$)**—showing how deliberate compositional mixing trades pure conductivity for expanded structural stability basins.
+* **6.2 Definitions and Concepts Related to Alloying** — Components, system, phases, solid solutions (substitutional vs. interstitial, Hume-Rothery solubility rules: atomic radius $\Delta r < 15\%$, crystal structure match, valence, electronegativity $\Delta\chi$), intermediate phases/intermetallic compounds, and Gibbs Phase Rule ($F = C - P + 2$, condensed $F = C - P + 1$).
+  * *CUC / Fource Reformulation:*
+    - **Hume-Rothery Rules = Compatibility Gate (`align(x, y) >= τ`):** Directly maps `HTE` atomic radius, valence, and $\Delta\chi$ to predict whether two elements merge into a smooth single-phase solid solution or split into brittle intermetallic phases.
+    - **Gibbs Phase Rule ($F = C - P + 1$) = Degrees-of-Freedom Conservation Law:** Bounds how many independent state variables ($T, C_i$) can vary without breaking phase equilibrium.
+* **6.3 Equilibrium Diagrams: Isomorphous Alloy Systems** — Complete solid solubility across all compositions (e.g., $\text{Cu–Ni}$); liquidus line, solidus line, and two-phase mushy zone ($L + \alpha$).
+  * *CUC / Fource Reformulation:* Models isomorphous systems as **Continuous Unbroken Manifolds**—where the liquidus and solidus curves define upper and lower thermal boundary walls enclosing the transitional $(L + \alpha)$ state.
+* **6.4 Equilibrium Diagrams: The Lever Principle** — Quantitative mass-fraction calculation inside any two-phase field ($W_\alpha = \frac{C_L - C_0}{C_L - C_\alpha}$, $W_L = \frac{C_0 - C_\alpha}{C_L - C_\alpha}$).
+  * *CUC / Fource Reformulation:* Enforces **Exact Mass Conservation ($W_\alpha + W_L = 1$)**—acting as the deterministic projection operator $\mathcal{P}_{\mathcal{C}}$ that partitions a bulk alloy composition ($C_0$) into exact phase weights at any temperature $T$.
+* **6.5 Equilibrium Diagrams: Eutectics** — Limited solid solubility; invariant eutectic reaction ($L \xrightarrow{\text{cool}} \alpha + \beta$ at $T_E, C_E$), hypoeutectic vs. hypereutectic compositions, and lamellar eutectic microconstituents.
+  * *CUC / Fource Reformulation:* Models the eutectic point $(T_E, C_E)$ as a **Zero-Degree-of-Freedom Bifurcation Node ($F = 2 - 3 + 1 = 0$)**—where liquid simultaneously locks into two coupled solid phases ($\alpha \otimes \beta$) at a single invariant temperature.
+* **6.6 Equilibrium Diagrams: Eutectoids** — Solid-state invariant transformation ($\gamma \xrightarrow{\text{cool}} \alpha + \beta$ at $T_{\text{eutectoid}}, C_{\text{eutectoid}}$), exemplified by austenite decomposing into lamellar pearlite ($\alpha\text{-ferrite} + \text{Fe}_3\text{C}\text{ cementite}$) at $727^\circ\text{C}$ and $0.76\text{ wt\% C}$.
+  * *CUC / Fource Reformulation:* Models eutectoid decomposition as a **Solid-State Eigenmode Split**—transforming a single high-temperature parent phase ($\gamma$) into a composite lamellar micro-lattice whose spacing governs yield strength ($S_y$) and ductility.
+* **6.7 Homogeneous and Heterogeneous Alloys** — Single-phase solid-solution alloys (homogeneous, uniform electrochemical potential, superior ductility/corrosion resistance) vs. multi-phase alloys (heterogeneous, composite strength/hardness, micro-galvanic couple risk).
+  * *CUC / Fource Reformulation:* Connects phase topology directly back to **`MS-05` Corrosion** and **`MS-02` Strength**—homogeneous alloys maintain uniform phase coherence ($C_{\text{env}} \approx 1$), while heterogeneous two-phase alloys trade internal micro-galvanic contrast for higher composite yield barriers.
+* **6.8 Summary** — Synthesis of Hume-Rothery solubility, Gibbs Phase Rule, Lever Rule mass partitioning, and invariant eutectic/eutectoid transformations.
+  * *CUC / Fource Reformulation:* Consolidates equilibrium phase state into **`MS-06-JSON`** (`Phase_State`, `W_alpha`, `W_beta`, `Homogeneity_Flag`) for `fource-md-kernel`.
+* **[KERNEL WIRING TARGET — MS-06]:**
+  - **Inputs:** Bulk Alloy Composition ($C_0$), Phase Boundary Tie-Line Limits ($C_\alpha, C_\beta$), Hume-Rothery Mismatch ($\Delta r\%, \Delta\chi$ from `HTE`).
+  - **Equations:** Lever Rule Mass Fractions $W_\alpha = \text{clamp}\left(\frac{C_\beta - C_0}{C_\beta - C_\alpha}, 0, 1\right)$, $W_\beta = 1 - W_\alpha$; Composite Rule-of-Mixtures Yield $S_{y,\text{comp}} = W_\alpha S_{y,\alpha} + W_\beta S_{y,\beta}$; Homogeneity Flag (`HOMOGENEOUS` if $W_\alpha = 1$ or $W_\beta = 1$, else `HETEROGENEOUS`).
+  - **Target Panels:** `Master Orchestrator` (`Lever Rule Phase Partitioner` & `Homogeneity / Micro-Galvanic Badge`) $\rightarrow$ `Δ01–03 Materials` ($S_{y,\text{comp}}$ feed).
 
 #### Chapter 7: Corrosion, Oxidation & Surface Degradation (`MS-07` — Subsections Pending Audit)
 * **Scope:** Galvanic series, electrochemical cells, localized corrosion, stress-corrosion cracking (SCC), passivation, and cathodic protection.

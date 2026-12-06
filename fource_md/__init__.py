@@ -10,8 +10,9 @@ from .algebra import (
     select_min_distortion_branch,
     wrap_phase,
 )
-from .ledger import DeltaFragment
+from .ledger import DeltaFragment, canonical_sha256
 from .graph import CUCVerificationGraph, evaluate_hypothesis_branches
+from .deltas.part3_joints_axisym import delta_19_phase_lock
 from .deltas.materials_ms import (
     MS_PRESET_DB,
     MSConstitutiveState,
@@ -28,8 +29,10 @@ __all__ = [
     "MS_PRESET_DB",
     "MSConstitutiveState",
     "branch_contradictions",
+    "canonical_sha256",
     "coa_star",
     "coherence_from_distortion",
+    "delta_19_phase_lock",
     "distortion_energy",
     "evaluate_hypothesis_branches",
     "evaluate_ms_material",

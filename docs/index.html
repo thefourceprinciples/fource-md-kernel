@@ -695,7 +695,8 @@ async function evaluateMaterialCandidate(presetKey, opts = {}) {
   else if (ashbyMode === 'SHAFT') ashbyM = Math.sqrt(effG) / p.rho;
   else if (ashbyMode === 'PLATE') ashbyM = Math.cbrt(effE) / p.rho;
 
-  const normMerit = Math.min(1.0, ashbyM / (ashbyMode === 'TIE' ? 210 : 8.5));
+    const meritScale = { TIE: 45, BEAM: 1.85, SHAFT: 1.15, PLATE: 0.75 }[ashbyMode] || 1.15;
+  const normMerit = Math.min(1.0, ashbyM / meritScale);
   const cGlobal = +(normMerit * cThermal * cEnv * cFatigue).toFixed(4);
   if (cGlobal < 0.25) activeLaws.push('Law 1: Weakest-Lens Veto Warning');
 

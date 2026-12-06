@@ -8,7 +8,7 @@
 
 ## Architectural Gap Matrix (Current Kernel vs. Full Materials Science)
 
-| Physical Domain | Legacy Textbook Law | Current Kernel Status | Planned Fource Extension (`MS-Δ`) |
+| Physical Domain | Legacy Textbook Law | Current Kernel Status | Implemented Fource Extensions (`MS-Δ`) |
 | :--- | :--- | :--- | :--- |
 | **Stoichiometry & Bonding** | Valence, electronegativity ($\Delta\chi$), metallic/ionic/covalent bonding | **ACTIVE** (`HTE` $C_\theta$, $C_{\text{HTE}}$, `overlay_state`) | Map `block`/`group` directly to BCC/FCC/HCP lattice eigenmodes. |
 | **Thermal History (TTT/CCT)** | Quenching, tempering, annealing, precipitation hardening | **GAP** (Static $S_y, E$ import only) | Add heat-treatment state multiplier (`Annealed`, `Q&T`, `Cold-Worked`). |
@@ -203,7 +203,7 @@
   * *CUC / Fource Reformulation:* Consolidates thermal processing kinetics into **`MS-07-JSON`** (`Case_Depth_mm`, `Cooling_Rate_Crit`, `Jominy_Depth`, `Temper_Temp_C`) for `fource-md-kernel`.
 * **[KERNEL WIRING TARGET — MS-07]:**
   - **Inputs:** Carburizing/Nitriding Temp ($T_{\text{diff}}$) & Time ($t_{\text{diff}}$), Quench Medium Severity ($H \in \{\text{Brine}, \text{Water}, \text{Oil}, \text{Air}\}$), Tempering Temperature ($T_{\text{temper}}$ °C), Section Diameter ($D_{\text{sec}}$).
-  - **Equations:** Case Depth $x_{\text{case}} \approx 2 \sqrt{D(T_{\text{diff}}) \cdot t_{\text{diff}}}$; Tempered Hardness/Yield Interpolation $S_y(T_{\text{temper}}) = S_{y,\text{as-quenched}} \cdot \left(1 - 0.55 \frac{T_{\text{temper}} - 150}{500}\right)$; Through-Hardening Flag (`THROUGH-HARDENED` if $D_{\text{sec}} \le D_{\text{crit}}(H, \text{Alloy})$, else `CASE / CORE GRADIENT`).
+  - **Equations:** Case Depth $x_{\text{case}} \approx 2 \sqrt{D(T_{\text{diff}}) \cdot t_{\text{diff}}}$; Tempered Hardness/Yield Interpolation $S_y(T_{\text{temper}}) = S_{y,\text{as-quenched}} \cdot \left(1 - 0.35 \frac{T_{\text{temper}} - 150}{500}\right)$; Through-Hardening Flag (`THROUGH-HARDENED` if $D_{\text{sec}} \le D_{\text{crit}}(H, \text{Alloy})$, else `CASE / CORE GRADIENT`).
   - **Target Panels:** `Master Orchestrator` (`Heat-Treat & Case-Depth Calculator`) $\rightarrow$ `Δ07 Shafts` (surface fatigue vs. core toughness) & `Δ10–12 Gears` (surface contact wear resistance).
 
 ---
@@ -262,7 +262,7 @@
 
 ---
 
-### Part III: Organic Materials & Engineered Composites
+### Part II: Non-Metallic Inorganic Materials
 
 #### Chapter 10: Inorganic Materials: Clay Products, Glass, and Related Materials (`MS-10` — Subsections Verified & CUC-Overhauled)
 

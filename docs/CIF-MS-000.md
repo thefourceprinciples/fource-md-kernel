@@ -88,6 +88,11 @@
   * *CUC / Fource Reformulation:* Implements **Pre-Stressed Boundary Shielding**—injecting a deliberate compressive surface bias ($\sigma_{\text{res}} < 0$) that shifts the local mean stress $\sigma_m$ downward, widening the safe elastic attractor basin $\mathcal{C}_{\text{end}}$ against crack opening.
 * **3.7 Summary** — Synthesis of cyclic damage accumulation (Palmgren–Miner linear damage rule $\sum \frac{n_i}{N_i} \le 1$), S–N endurance limits, and notch/surface mitigation.
   * *CUC / Fource Reformulation:* Outputs the **Cyclic Endurance State (`MS-03-JSON`)** directly into `fource-md-kernel` (`Δ07 Shafts`, `Δ16 Bolts`, `Δ17 Welds`, `Δ19 Phase-Lock`).
+ 
+  * **[KERNEL WIRING TARGET — MS-03]:**
+  - **Inputs:** Surface Finish / Shot-Peening Factor ($k_a \in \{1.12, 0.92, 0.78, 0.58\}$), Fatigue Notch Factor ($K_f$), Mean Stress ($\sigma_m$).
+  - **Equations:** $S_{ut} = 1.35\, S_y$; $S_e' = 0.50\, S_{ut}$; $S_e = k_a S_e'$; Modified Goodman margin $\frac{\sigma_a}{S_e} + \frac{\sigma_m}{S_{ut}} \le \frac{1}{n_f}$.
+  - **Target Panels:** `Master Orchestrator` ($S_e$ display) $\rightarrow$ `Δ07 Shafts` (cyclic bending/torsion endurance) & `Δ16 Bolts` (cyclic preload margin).
 
 #### Chapter 4: Phase Diagrams & Alloy Systems (`MS-04` — Subsections Pending Audit)
 * **Scope:** Solid solutions (Hume-Rothery rules), Gibbs Phase Rule ($F = C - P + 2$), binary isomorphous/eutectic/eutectoid phase diagrams, and the Lever Rule.

@@ -7,6 +7,29 @@ document.querySelectorAll(".metric").forEach(m => {
   }
 });
 
+window.PANEL_PREFIX_MAP = {
+  pressfit: "pf", bolts: "bt", welds: "wl", stackup: "st", shaft: "sh",
+  reliability: "fd", stress: "sr", bearings: "br", gears: "gr", brakes: "ac"
+};
+
+window.syncAllPanelsToMaterial = function(ms) {
+  if (!ms) return;
+  const toUnit = (valMetric, factorInch) => UNIT_MODE === "INCH" ? +(valMetric * factorInch).toFixed(3) : +Number(valMetric).toFixed(2);
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el && Number.isFinite(v)) el.value = v; };
+
+  setVal("pf_e", toUnit(ms.E, 0.145038));
+  setVal("pf_sy", toUnit(ms.Sy, 0.145038));
+  setVal("sh_se", toUnit(ms.Se, 0.145038));
+  setVal("sh_sut", toUnit(ms.Sut, 0.145038));
+  setVal("fd_e", +Number(ms.E).toFixed(2));
+  setVal("fd_sut", +Number(ms.Sut).toFixed(2));
+  if (ms.rho) setVal("fd_rho", Math.round(ms.rho));
+  setVal("wl_sut", +Number(ms.Sut).toFixed(2));
+
+  calcPressFit(); calcStackup(); calcShaft();
+  calcWelds(); calcFoundations(); calcStress();
+};
+
 function calcWelds() {
   const F = +document.getElementById("wl_f").value || 0;
   const L = +document.getElementById("wl_len").value || 1;
@@ -37,7 +60,7 @@ function calcFoundations() {
   const Sut = +document.getElementById("fd_sut").value || 850;
   const d = +document.getElementById("fd_d").value || 35;
   const rho = +document.getElementById("fd_rho").value || 7850;
-  const E = +document.getElementById("fd_e").value || 207;
+  const E = +document.getElementById("fd_e").value || 210;
   const ka = +document.getElementById("fd_ka").value || 0.82;
 
   const z = beta / Math.SQRT2;
@@ -70,7 +93,7 @@ function calcStress() {
   const I = (+document.getElementById("sr_i").value || 1000) * 1e-12;
   const Le = (+document.getElementById("sr_le").value || 500) / 1000;
 
-  const activeEGPa = (typeof msComputedState !== "undefined" && msComputedState.E) ? msComputedState.E : 207;
+  const activeEGPa = (typeof msComputedState !== "undefined" && msComputedState.E) ? msComputedState.E : 210;
   const E = activeEGPa * 1e9;
 
   const avg = 0.5 * (sx + sy), rad = Math.sqrt(Math.pow(0.5 * (sx - sy), 2) + txy * txy);

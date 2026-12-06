@@ -94,9 +94,32 @@
   - **Equations:** $S_{ut} = 1.35\, S_y$; $S_e' = 0.50\, S_{ut}$; $S_e = k_a S_e'$; Modified Goodman margin $\frac{\sigma_a}{S_e} + \frac{\sigma_m}{S_{ut}} \le \frac{1}{n_f}$.
   - **Target Panels:** `Master Orchestrator` ($S_e$ display) $\rightarrow$ `Δ07 Shafts` (cyclic bending/torsion endurance) & `Δ16 Bolts` (cyclic preload margin).
 
-#### Chapter 4: Phase Diagrams & Alloy Systems (`MS-04` — Subsections Pending Audit)
-* **Scope:** Solid solutions (Hume-Rothery rules), Gibbs Phase Rule ($F = C - P + 2$), binary isomorphous/eutectic/eutectoid phase diagrams, and the Lever Rule.
-* **Fource Kernel Spec (`MS-04`):** Formulates temperature–composition phase maps as attractor basins governed by mass conservation ($\sum w_i = 1$).
+#### Chapter 4: Metallic Failure at Elevated Temperatures (`MS-04` — Subsections Verified & CUC-Overhauled)
+
+* **4.1 Effects of Elevated Temperatures** — Loss of elastic modulus ($E$) and yield strength ($S_y$), increased atomic mobility, grain-boundary weakening, oxidation scaling, and the homologous temperature threshold ($T_h = T_{\text{op}} / T_m \ge 0.4$).
+  * *CUC / Fource Reformulation:* Models thermal energy ($k_B T$) as **stochastic phase-noise injection**—below $T_h = 0.4$, atoms remain pinned inside their crystal potential wells; above $T_h = 0.4$, thermal agitation softens the constraint manifold $\mathcal{C}(T)$ and unlocks viscous boundary drift.
+* **4.2 Short-Term Tests** — Elevated-temperature tension tests measuring instantaneous $S_y(T)$, $S_{ut}(T)$, and elongation under rapid loading where time-dependent flow is negligible.
+  * *CUC / Fource Reformulation:* Defines the **Instantaneous Thermal Envelope $\mathcal{C}_{\text{inst}}(T)$**—capturing immediate lattice softening before time-integrated creep accumulation begins (extending our `ms02-temp` linear derating curve into full homologous scaling).
+* **4.3 Long-Time, High-Temperature Failures: Creep** — Time-dependent, progressive plastic strain ($\varepsilon_c(t)$) under constant stress well below short-term yield strength ($S_y$).
+  * *CUC / Fource Reformulation:* Models creep as **unbounded secular phase drift** ($\dot{\varepsilon}_s > 0$)—even when forcing $\sigma < S_y(T)$ appears statically safe, thermal vacancy diffusion slowly shears the lattice past dimensional tolerance caps ($\Delta L_{\max}$ in `Δ04 Stack-Up` and `Δ18 Press Fits`).
+* **4.4 Long-Time, High-Temperature Failures: Stress Rupture** — Time-to-fracture ($t_r$) testing at higher stresses/temperatures where total rupture life rather than a strict strain limit governs design; Larson–Miller Parameter ($LMP = T(C + \log_{10} t_r) \times 10^{-3}$).
+  * *CUC / Fource Reformulation:* Establishes the **Time–Temperature Equivalence Invariant ($LMP$)**—mapping trade-offs between operating temperature ($T$) and service life horizon ($t_r$) onto a single master survival curve before crossing the rupture cliff $\partial\Omega_{\text{rupt}}$.
+* **4.5 Mechanism and Progress of Creep Failure** — The three-stage creep curve: Primary/Transient creep (work hardening dominates, $\ddot{\varepsilon} < 0$), Secondary/Steady-state creep (balance of hardening and thermal recovery, $\dot{\varepsilon}_s = A \sigma^n e^{-Q_c / RT}$), and Tertiary creep (grain-boundary void coalescence, necking, and intergranular fracture, $\ddot{\varepsilon} > 0$).
+  * *CUC / Fource Reformulation:* Direct physical instantiation of the **Fource Evolution–Dissipation Loop**:
+    - **Stage I (Primary):** Dislocation tangling damps initial strain rate ($-\nu \mathcal{L}(\mathbf{x}_t)$).
+    - **Stage II (Secondary):** Dynamic equilibrium between strain hardening ($\mathcal{F}$) and thermal recovery ($\nu \mathcal{L}$), settling into steady drift velocity $\dot{\varepsilon}_s$.
+    - **Stage III (Tertiary):** Grain-boundary cavitation breaks topological continuity, triggering runaway divergence ($\ddot{\varepsilon} > 0$).
+* **4.6 Factors Affecting High-Temperature Strength** — Coarse grain size (reduces grain-boundary sliding above the equicohesive temperature, reversing Hall–Petch), solid-solution refractory alloying (Mo, W, Nb, Cr), stable dispersion/precipitation strengthening (superalloys), and prior cold work (detrimental above recrystallization temperature).
+  * *CUC / Fource Reformulation:* Reveals a **Regime Inversion**—whereas fine grains strengthen room-temperature lattices (`MS-02`), high-temperature creep requires **coarse grains and high-melting-point pinning phases** (`HTE` refractory d-block elements) to suppress grain-boundary viscous slip.
+* **4.7 Thermal Shock** — Rapid temperature gradients ($\Delta T / \Delta t$) inducing differential thermal expansion ($\varepsilon_{\text{th}} = \alpha_{\text{CTE}} \Delta T$) that exceeds fracture strength when constrained; thermal shock resistance parameter $R_{\text{TS}} = \frac{\sigma_f (1 - \nu)}{E \alpha_{\text{CTE}}}$.
+  * *CUC / Fource Reformulation:* Models thermal shock as a **Slew-Rate Constraint Violation**—when external heating/quenching rate $|\dot{T}|$ outpaces internal thermal conductivity ($k_{\text{th}}$), internal strain gradients violate the slew-rate gate $\mathcal{P}_{\mathcal{C}}$ and fracture the part.
+* **4.8 Summary** — Synthesis of homologous temperature limits ($T_h$), steady-state creep rate, Larson–Miller rupture life, and thermal shock resistance.
+  * *CUC / Fource Reformulation:* Consolidates elevated-temperature limits into the **Thermal-Creep Constraint Packet (`MS-04-JSON`)**.
+* **[KERNEL WIRING TARGET — MS-04]:**
+  - **Inputs:** Operating Temp ($T_{\text{op}}$ in K/°C), Melting Temp ($T_m$ estimated from `HTE` composition or alloy class), Service Life Horizon ($t_r$ hours), Thermal Quench Step ($\Delta T$).
+  - **Equations:** Homologous Ratio $T_h = \frac{T_{\text{op}} + 273.15}{T_m + 273.15}$; Creep Regime Flag ($T_h \ge 0.40$); Larson–Miller Parameter $LMP = (T_{\text{op}} + 273.15)(20 + \log_{10} t_r) \times 10^{-3}$; Thermal Shock Stress $\sigma_{\text{th}} = \frac{E \alpha_{\text{CTE}} \Delta T}{1 - \nu}$.
+  - **Target Panels:** `Master Orchestrator` (auto-flags `CREEP REGIME` when $T_h \ge 0.40$) $\rightarrow$ `Δ18 Press Fits` (thermal interference loss), `Δ16 Bolts` (high-temp preload relaxation), `Δ05–06 Stress/Buckling` (thermal shock stress check).
+
 
 #### Chapter 5: Heat Treatment of Steel & Nonferrous Alloys (`MS-05` — Subsections Pending Audit)
 * **Scope:** $\text{Fe–Fe}_3\text{C}$ diagram, austenite, ferrite, pearlite, bainite, martensite, TTT/CCT curves, hardenability, quenching, tempering, and age hardening.

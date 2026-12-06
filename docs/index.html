@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fource-MD | Complete 18-Chapter Mechanical Verification Kernel (CIF-MD-000)</title>
+  <title>Fource-MD + MS | Complete 20-Chapter Materials &amp; Mechanical Kernel (CIF-MS-000 / CIF-MD-000)</title>
   <link rel="stylesheet" href="style.css" />
   <style>
-    /* Self-contained styling for Δ19 Phase-Lock & Δ07 Shaft Bridge Panel */
+    /* Self-contained styling for Δ19 Phase-Lock & MS-01–MS-20 Materials Kernel Drawer */
     #panel-phaselock {
       display: none;
       margin-top: 1rem;
@@ -40,7 +40,7 @@
       margin-bottom: 0.2rem;
       opacity: 0.85;
     }
-    .pl-row input {
+    .pl-row input, .pl-row select {
       width: 100%;
       padding: 0.35rem 0.5rem;
       border-radius: 4px;
@@ -74,14 +74,82 @@
       gap: 0.5rem;
       margin-top: 0.65rem;
     }
+    /* MS-01–MS-20 Unified Materials Science & 7-Law Drawer */
+    #ms-kernel-drawer {
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 8px;
+      padding: 0.75rem 0.9rem;
+      margin-bottom: 0.9rem;
+    }
+    .ms-drawer-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+    }
+    .ms-drawer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+      gap: 0.65rem;
+      margin-top: 0.75rem;
+    }
+    .ms-box {
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 6px;
+      padding: 0.6rem;
+    }
+    .ms-box h4 {
+      margin: 0 0 0.45rem 0;
+      font-size: 0.78rem;
+      color: #38bdf8;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .ms-field {
+      margin-bottom: 0.4rem;
+    }
+    .ms-field label {
+      display: block;
+      font-size: 0.72rem;
+      color: #cbd5e1;
+      margin-bottom: 0.15rem;
+    }
+    .ms-field input, .ms-field select {
+      width: 100%;
+      padding: 0.28rem 0.4rem;
+      border-radius: 4px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      font-size: 0.76rem;
+    }
+    .ms-badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.65rem;
+    }
+    .ms-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.73rem;
+      padding: 0.22rem 0.5rem;
+      border-radius: 4px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #e2e8f0;
+    }
   </style>
 </head>
 <body>
 
 <header>
   <div>
-    <h1><span>FOURCE-MD</span> // Complete 18-Chapter Verification Kernel</h1>
-    <p>Deterministic Mechanical Engineering Audit &amp; CUC Persistence Checker (CIF-MD-000)</p>
+    <h1><span>FOURCE-MD + MS</span> // 20-Chapter Materials &amp; Mechanical Kernel</h1>
+    <p>Deterministic Materials Science (CIF-MS-000) &amp; Machine Design Verification (CIF-MD-000)</p>
   </div>
   <div class="actions">
     <button class="secondary" id="unit_btn" onclick="toggleUnits()">Units: METRIC (mm / N)</button>
@@ -90,7 +158,6 @@
     <button id="lumen_payload_btn" onclick="copyLumenAuditPayload()">Copy Lumen Audit Payload</button>
   </div>
 </header>
-
 <div class="container">
   <div class="meta-bar">
     <div><label>Project / Job Number</label><input type="text" id="job_id" value="JOB-2026-001" /></div>
@@ -99,24 +166,189 @@
     <div><label>Audit Date</label><input type="text" id="audit_date" /></div>
   </div>
 
-    <!-- MASTER ORCHESTRATOR BAR (Extensions 1–4) -->
-  <div id="fource-orchestrator-bar" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;justify-content:space-between;background:rgba(15,23,42,0.78);border:1px solid rgba(56,189,248,0.3);border-radius:8px;padding:0.6rem 0.85rem;margin-bottom:0.85rem;">
-    <div style="display:flex;flex-wrap:wrap;gap:0.45rem;">
+  <!-- MASTER ORCHESTRATOR BAR (Extensions 1–4 + CIF-MS-000 Live Sync) -->
+  <div id="fource-orchestrator-bar" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;justify-content:space-between;background:rgba(15,23,42,0.78);border:1px solid rgba(56,189,248,0.3);border-radius:8px;padding:0.6rem 0.85rem;margin-bottom:0.65rem;">
+    <div style="display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center;">
       <input type="file" id="hte-json-upload" accept=".json,application/json" style="display:none" onchange="importHTECompoundJSON(event)" />
       <button class="secondary" onclick="document.getElementById('hte-json-upload').click()">1. Import HTE JSON &rarr; Δ01</button>
-      <button onclick="runMasterAssemblyChain()">2. Chain Δ01 &rarr; Δ07 &rarr; Δ19</button>
+      <button onclick="runMasterAssemblyChain()">2. Chain MS &rarr; Δ01 &rarr; Δ07 &rarr; Δ19</button>
       <button class="secondary" onclick="runWorstCaseEnvelope()">3. Worst-Case Envelope</button>
       <button class="secondary" onclick="exportShopFloorBOMCSV()">4. Export Shop BOM CSV</button>
-   <select id="ms02-condition" title="MS-02 (2.15) Strengthening State" style="padding:0.35rem;border-radius:5px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;font-size:0.78rem;">
-     <option value="1.0">MS-02: Annealed (1.0x)</option>
-     <option value="1.25">MS-02: Normalized (1.25x)</option>
-     <option value="1.45">MS-02: Cold-Worked (1.45x)</option>
-     <option value="1.85">MS-02: Q&amp;T Martensite (1.85x)</option>
-   </select>
-   <input type="number" id="ms02-temp" value="25" title="MS-02 (2.14) Service Temp (°C)" placeholder="Temp °C" style="width:74px;padding:0.35rem;border-radius:5px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;font-size:0.78rem;" />
-   <input type="number" id="ms02-hbw" value="" title="MS-02 (2.8) Optional Brinell HBW Override" placeholder="HBW (opt)" style="width:82px;padding:0.35rem;border-radius:5px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;font-size:0.78rem;" />
+      <button class="secondary" onclick="runAshbyLGCAutoSelect()">5. MS-16 Auto-Select Best Material</button>
     </div>
-    <div id="orchestrator-status" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.78rem;color:#38bdf8;">Orchestrator Ready: 4-Stage Pipeline Armed</div>
+    <div id="orchestrator-status" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.78rem;color:#38bdf8;">Orchestrator Ready: 20-Chapter CIF-MS-000 + CIF-MD-000 Armed</div>
+  </div>
+  <!-- CIF-MS-000 UNIFIED MATERIALS SCIENCE & 7 DERIVED FOURCE LAWS DRAWER -->
+  <div id="ms-kernel-drawer">
+    <div class="ms-drawer-header" onclick="toggleMSDrawer()">
+      <strong style="font-size:0.86rem;color:#38bdf8;">&#9881; CIF-MS-000 // Materials Science &amp; 7 Derived Fource Laws Kernel (MS-01 &ndash; MS-20)</strong>
+      <span id="ms-drawer-toggle-lbl" style="font-family:ui-monospace,monospace;font-size:0.75rem;color:#94a3b8;">[Click to Collapse / Expand]</span>
+    </div>
+
+    <div id="ms-drawer-body">
+      <div class="ms-drawer-grid">
+        <!-- BOX 1: MS-01, MS-02, MS-06, MS-08 (Presets, Strengthening, HBW, Homogeneity) -->
+        <div class="ms-box">
+          <h4>Part I: Presets, Strengthening &amp; Phase (MS-01/02/06/08)</h4>
+          <div class="ms-field">
+            <label>Canonical Material Preset (MS-08/10/13/14/15/18/20)</label>
+            <select id="ms-preset" onchange="computeMSKernelState()">
+              <option value="1045_STEEL">MS-08: AISI 1045 Carbon Steel (BCC/Pearlite)</option>
+              <option value="4140_QT">MS-08: AISI 4140 Cr-Mo Q&amp;T Steel</option>
+              <option value="304_SS">MS-08: AISI 304 Austenitic Stainless (FCC)</option>
+              <option value="GRAY_IRON">MS-08: ASTM Class 40 Gray Cast Iron</option>
+              <option value="6061_T6">MS-08: Aluminum 6061-T6 (FCC, No Knee)</option>
+              <option value="7075_T6">MS-08: Aluminum 7075-T6 Aerospace</option>
+              <option value="TI_6AL_4V">MS-08: Titanium Ti-6Al-4V (α+β)</option>
+              <option value="C932_BRONZE">MS-08: C932 Bearing Bronze (Cu-Sn-Pb)</option>
+              <option value="INCONEL_718">MS-08: Inconel 718 Ni-Superalloy</option>
+              <option value="BOROSILICATE">MS-10: Borosilicate Glass (Tempered)</option>
+              <option value="ALUMINA_CER">MS-10: Alumina Ceramic (Al₂O₃ 99.5%)</option>
+              <option value="CONCRETE_REINF">MS-12: Prestressed Concrete (f'c 40 MPa)</option>
+              <option value="PEEK_POLY">MS-13: PEEK High-Temp Thermoplastic</option>
+              <option value="PTFE_TEFLON">MS-13: PTFE Fluoropolymer (Teflon)</option>
+              <option value="DOUG_FIR">MS-14: Douglas Fir-Larch (Orthotropic Wood)</option>
+              <option value="PZT_PIEZO">MS-15: PZT-5H Piezoelectric Ceramic</option>
+              <option value="CFRP_QUASI">MS-18: CFRP Quasi-Isotropic [0/±45/90]s</option>
+              <option value="GYROID_TI">MS-18: Gyroid Ti-6Al-4V Metamaterial</option>
+              <option value="NITINOL_SMA">MS-20: Nitinol NiTi Shape-Memory Alloy</option>
+              <option value="YBCO_SUPER">MS-20: YBCO High-Tc Superconductor</option>
+            </select>
+          </div>
+          <div class="ms-field">
+            <label>MS-02 (2.15) Heat-Treat / Cold-Work Multiplier</label>
+            <select id="ms02-condition" onchange="computeMSKernelState()">
+              <option value="1.0">Annealed / Baseline (1.00x)</option>
+              <option value="1.25">Normalized (1.25x)</option>
+              <option value="1.45">Cold-Worked / Strain-Hardened (1.45x)</option>
+              <option value="1.85">Quenched &amp; Tempered Martensite (1.85x)</option>
+            </select>
+          </div>
+          <div class="pl-row" style="margin-bottom:0;">
+            <div class="ms-field">
+              <label>MS-02 (2.8) HBW Override</label>
+              <input type="number" id="ms02-hbw" placeholder="Optional" oninput="computeMSKernelState()" />
+            </div>
+            <div class="ms-field">
+              <label>MS-06 Lever W_α (%)</label>
+              <input type="number" id="ms06-walpha" value="100" min="0" max="100" oninput="computeMSKernelState()" />
+            </div>
+          </div>
+        </div>
+
+        <!-- BOX 2: MS-03 Fatigue, MS-04 Thermal/Creep, MS-07 Diffusion/Temper -->
+        <div class="ms-box">
+          <h4>Part II: Fatigue, Creep &amp; Kinetics (MS-03/04/07)</h4>
+          <div class="pl-row" style="margin-bottom:0.35rem;">
+            <div class="ms-field">
+              <label>MS-04 Service Temp (°C)</label>
+              <input type="number" id="ms02-temp" value="25" oninput="computeMSKernelState()" />
+            </div>
+            <div class="ms-field">
+              <label>MS-04 Quench ΔT (°C)</label>
+              <input type="number" id="ms04-dt" value="20" oninput="computeMSKernelState()" />
+            </div>
+          </div>
+          <div class="ms-field">
+            <label>MS-03 (3.4/3.6) Surface / Pre-Stress Finish (k_a)</label>
+            <select id="ms03-surface" onchange="computeMSKernelState()">
+              <option value="1.12">Shot-Peened / Carburized Pre-Stress (1.12)</option>
+              <option value="0.92" selected>Ground / Precision Machined (0.92)</option>
+              <option value="0.78">Hot-Rolled / Cold-Drawn (0.78)</option>
+              <option value="0.58">As-Forged / Corroded Surface (0.58)</option>
+            </select>
+          </div>
+          <div class="pl-row" style="margin-bottom:0;">
+            <div class="ms-field">
+              <label>MS-07 Temper Temp (°C)</label>
+              <input type="number" id="ms07-temper" value="400" min="150" max="650" oninput="computeMSKernelState()" />
+            </div>
+            <div class="ms-field">
+              <label>MS-07 Case Time (hr)</label>
+              <input type="number" id="ms07-time" value="4" min="0" step="0.5" oninput="computeMSKernelState()" />
+            </div>
+          </div>
+        </div>
+
+        <!-- BOX 3: MS-05 Corrosion/Galvanic, MS-09 Fabrication, MS-14 Grain/Moisture -->
+        <div class="ms-box">
+          <h4>Part III: Galvanic, Fabrication &amp; Orthotropy (MS-05/09/14)</h4>
+          <div class="ms-field">
+            <label>MS-09 Fabrication Route (Law 6 Non-Associative Order)</label>
+            <select id="ms09-fab" onchange="computeMSKernelState()">
+              <option value="FORGED">Forged / Hot-Rolled (+10% Fatigue Flow)</option>
+              <option value="MACHINED" selected>Machined from Bar (Baseline 1.00x)</option>
+              <option value="CAST">Sand / Investment Cast (-20% Fatigue)</option>
+              <option value="WELDED_HAZ">Fusion Welded After Q&amp;T (HAZ Softening)</option>
+              <option value="ELECTROPLATED">Electroplated (H-Embrittlement Gate)</option>
+              <option value="LPBF_Z">MS-19 LPBF Additive (Vertical Z-Axis)</option>
+              <option value="LPBF_HIP">MS-19 LPBF + HIP + Machined</option>
+            </select>
+          </div>
+          <div class="pl-row" style="margin-bottom:0.35rem;">
+            <div class="ms-field">
+              <label>MS-05 Galvanic ΔE (V)</label>
+              <input type="number" id="ms05-de" value="0.05" step="0.05" min="0" max="2.5" oninput="computeMSKernelState()" />
+            </div>
+            <div class="ms-field">
+              <label>MS-05 Dielectric Isolator</label>
+              <select id="ms05-iso" onchange="computeMSKernelState()">
+                <option value="0">Uninsulated Couple</option>
+                <option value="1">Law 5: Isolated (x⊗y=0)</option>
+              </select>
+            </div>
+          </div>
+          <div class="pl-row" style="margin-bottom:0;">
+            <div class="ms-field">
+              <label>MS-14 Grain Angle (°)</label>
+              <input type="number" id="ms14-angle" value="0" min="0" max="90" oninput="computeMSKernelState()" />
+            </div>
+            <div class="ms-field">
+              <label>MS-14 Wood MC (%)</label>
+              <input type="number" id="ms14-mc" value="12" min="6" max="30" oninput="computeMSKernelState()" />
+            </div>
+          </div>
+        </div>
+
+        <!-- BOX 4: MS-16 Ashby Geometry, MS-17 Radiation dpa, MS-18/20 Smart & Composite -->
+        <div class="ms-box">
+          <h4>Part IV: Ashby, Radiation &amp; Smart Gates (MS-16/17/18/20)</h4>
+          <div class="ms-field">
+            <label>MS-16 Ashby Component Merit Mode</label>
+            <select id="ms16-mode" onchange="computeMSKernelState()">
+              <option value="TIE">Tension Tie (Sy / ρ)</option>
+              <option value="BEAM">Bending Beam (E^0.5 / ρ)</option>
+              <option value="SHAFT" selected>Torsion Shaft Δ07 (G^0.5 / ρ)</option>
+              <option value="PLATE">Flat Plate (E^0.33 / ρ)</option>
+            </select>
+          </div>
+          <div class="pl-row" style="margin-bottom:0.35rem;">
+            <div class="ms-field">
+              <label>MS-17 Rad Dose (dpa)</label>
+              <input type="number" id="ms17-dpa" value="0" min="0" max="100" step="0.5" oninput="computeMSKernelState()" />
+            </div>
+            <div class="ms-field">
+              <label>MS-18 Composite Vf</label>
+              <input type="number" id="ms18-vf" value="0.60" min="0.2" max="0.7" step="0.05" oninput="computeMSKernelState()" />
+            </div>
+          </div>
+          <div class="pl-row" style="margin-bottom:0;">
+            <div class="ms-field">
+              <label>MS-20 Magnetic B (T)</label>
+              <input type="number" id="ms20-bfield" value="0.4" min="0" max="2.0" step="0.1" oninput="computeMSKernelState()" />
+            </div>
+            <div class="ms-field">
+              <label>MS-11 Concrete w/c</label>
+              <input type="number" id="ms11-wc" value="0.42" min="0.28" max="0.70" step="0.02" oninput="computeMSKernelState()" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LIVE TELEMETRY STRIP FOR MS-01–MS-20 & 7 DERIVED LAWS -->
+      <div id="ms-live-telemetry" class="pl-telemetry" style="margin-top:0.65rem;">Initializing CIF-MS-000 Constitutive &amp; LGC-002 Survival Telemetry...</div>
+      <div id="ms-law-badges" class="ms-badge-row"></div>
+    </div>
   </div>
   <div class="tabs">
     <div class="tab active" onclick="openMdTab('pressfit', this)">Δ18 Press Fits</div>
@@ -133,7 +365,6 @@
   </div>
 
   <div id="panels-root"></div>
-
   <!-- Δ19 SAKAGUCHI-KURAMOTO PHASE-LOCK & Δ07 SHAFT BRIDGE -->
   <section id="panel-phaselock" class="panel">
     <div class="pl-grid">
@@ -173,13 +404,48 @@
 </div>
 
 <footer>
-  Fource-MD Kernel (CIF-MD-000) &bull; Chapters 01–19 &bull; Apache 2.0 License
+  Fource-MD + MS Kernel (CIF-MS-000 &amp; CIF-MD-000) &bull; Chapters 01–20 + 7 Derived Fource Laws &bull; Apache 2.0 License
 </footer>
 <script src="panels.js"></script>
 <script src="panels_extra.js"></script>
 <script src="app.js"></script>
 <script src="app_extra.js"></script>
 <script>
+/* ============================================================================
+   CIF-MS-000 + CIF-MD-000 UNIFIED KERNEL ENGINE (CHAPTERS 01–20 + 7 LAWS)
+   ============================================================================ */
+
+const MS_PRESET_DB = {
+  "1045_STEEL":    { name: "AISI 1045 Carbon Steel", family: "METAL_BCC", E: 205, G: 80, Sy: 310, Sut: 565, rho: 7.85, Tm: 1510, cte: 11.5, nu: 0.29, knee: true,  dbtt: -15, Kic: 55, Tc_mag: 770 },
+  "4140_QT":       { name: "AISI 4140 Cr-Mo Q&T", family: "METAL_BCC", E: 210, G: 80, Sy: 655, Sut: 850, rho: 7.85, Tm: 1480, cte: 12.2, nu: 0.29, knee: true,  dbtt: -40, Kic: 75, Tc_mag: 760 },
+  "304_SS":        { name: "AISI 304 Stainless (FCC)", family: "METAL_FCC", E: 193, G: 77, Sy: 215, Sut: 505, rho: 8.00, Tm: 1400, cte: 17.2, nu: 0.29, knee: true,  dbtt: -200, Kic: 120, Tc_mag: 0 },
+  "GRAY_IRON":     { name: "ASTM Class 40 Gray Iron", family: "BRITTLE_IRON", E: 110, G: 44, Sy: 275, Sut: 290, rho: 7.20, Tm: 1180, cte: 11.0, nu: 0.26, knee: false, dbtt: 20, Kic: 14, Tc_mag: 740 },
+  "6061_T6":       { name: "Aluminum 6061-T6 (FCC)", family: "METAL_FCC", E: 68.9, G: 26, Sy: 276, Sut: 310, rho: 2.70, Tm: 650, cte: 23.6, nu: 0.33, knee: false, dbtt: -250, Kic: 29, Tc_mag: 0 },
+  "7075_T6":       { name: "Aluminum 7075-T6 Aerospace", family: "METAL_FCC", E: 71.7, G: 26.9, Sy: 503, Sut: 572, rho: 2.81, Tm: 635, cte: 23.4, nu: 0.33, knee: false, dbtt: -250, Kic: 24, Tc_mag: 0 },
+  "TI_6AL_4V":     { name: "Titanium Ti-6Al-4V (α+β)", family: "METAL_HCP", E: 113.8, G: 44, Sy: 880, Sut: 950, rho: 4.43, Tm: 1660, cte: 8.6, nu: 0.34, knee: true,  dbtt: -180, Kic: 75, Tc_mag: 0 },
+  "C932_BRONZE":   { name: "C932 Bearing Bronze", family: "METAL_FCC", E: 100, G: 38, Sy: 125, Sut: 240, rho: 8.93, Tm: 980, cte: 18.0, nu: 0.34, knee: false, dbtt: -200, Kic: 40, Tc_mag: 0 },
+  "INCONEL_718":   { name: "Inconel 718 Ni-Superalloy", family: "SUPERALLOY", E: 200, G: 77, Sy: 1035, Sut: 1240, rho: 8.19, Tm: 1336, cte: 13.0, nu: 0.29, knee: true,  dbtt: -200, Kic: 96, Tc_mag: 0 },
+  "BOROSILICATE":  { name: "Borosilicate Glass (MS-10)", family: "CERAMIC_GLASS", E: 64, G: 26, Sy: 70, Sut: 70, rho: 2.23, Tm: 820, cte: 3.3, nu: 0.20, knee: false, dbtt: 999, Kic: 0.8, Tc_mag: 0, preComp: 85 },
+  "ALUMINA_CER":   { name: "Alumina Ceramic 99.5% (MS-10)", family: "CERAMIC_GLASS", E: 375, G: 152, Sy: 260, Sut: 260, rho: 3.90, Tm: 2050, cte: 8.1, nu: 0.22, knee: false, dbtt: 999, Kic: 4.0, Tc_mag: 0, preComp: 0 },
+  "CONCRETE_REINF":{ name: "Prestressed Concrete (MS-12)", family: "CONCRETE", E: 30, G: 12.5, Sy: 40, Sut: 4, rho: 2.40, Tm: 1200, cte: 10.5, nu: 0.20, knee: false, dbtt: 999, Kic: 1.2, Tc_mag: 0, preComp: 12 },
+  "PEEK_POLY":     { name: "PEEK Thermoplastic (MS-13)", family: "POLYMER", E: 3.6, G: 1.3, Sy: 95, Sut: 100, rho: 1.32, Tm: 343, Tg: 143, cte: 47.0, nu: 0.38, knee: false, dbtt: -60, Kic: 4.5, Tc_mag: 0 },
+  "PTFE_TEFLON":   { name: "PTFE Fluoropolymer (MS-13)", family: "POLYMER_SCISSION", E: 0.5, G: 0.18, Sy: 23, Sut: 25, rho: 2.17, Tm: 327, Tg: 115, cte: 120.0, nu: 0.46, knee: false, dbtt: -100, Kic: 1.8, Tc_mag: 0 },
+  "DOUG_FIR":      { name: "Douglas Fir-Larch (MS-14)", family: "WOOD_ORTHO", E: 13.4, G: 0.85, Sy: 48, SyPerp: 5.5, Sut: 55, rho: 0.50, Tm: 260, cte: 4.0, nu: 0.35, knee: false, dbtt: -100, Kic: 11, Tc_mag: 0 },
+  "PZT_PIEZO":     { name: "PZT-5H Piezo Ceramic (MS-15)", family: "SMART_PIEZO", E: 62, G: 23, Sy: 65, Sut: 65, rho: 7.50, Tm: 1150, cte: 4.5, nu: 0.31, knee: false, dbtt: 999, Kic: 1.1, Tc_mag: 195 },
+  "CFRP_QUASI":    { name: "CFRP [0/±45/90]s (MS-18)", family: "COMPOSITE", Ef: 230, Em: 3.5, E: 70, G: 26, Sy: 600, Sut: 650, rho: 1.58, Tm: 300, Tg: 180, cte: 2.5, nu: 0.30, knee: true, dbtt: -150, Kic: 35, Tc_mag: 0 },
+  "GYROID_TI":     { name: "Gyroid Ti-6Al-4V Lattice (MS-18)", family: "METAMATERIAL", E: 38, G: 14.5, Sy: 340, Sut: 390, rho: 1.77, Tm: 1660, cte: 8.6, nu: 0.34, knee: true, dbtt: -180, Kic: 42, Tc_mag: 0 },
+  "NITINOL_SMA":   { name: "Nitinol NiTi SMA (MS-20)", family: "SMART_SMA", E: 75, G: 28, Sy: 560, Sut: 895, rho: 6.45, Tm: 1310, cte: 11.0, nu: 0.33, knee: true, dbtt: -100, Kic: 60, Tc_mag: 65 },
+  "YBCO_SUPER":    { name: "YBCO Superconductor (MS-20)", family: "QUANTUM_SC", E: 155, G: 60, Sy: 140, Sut: 140, rho: 6.30, Tm: 1010, cte: 13.0, nu: 0.28, knee: false, dbtt: 999, Kic: 1.5, Tc_mag: -181 }
+};
+
+let msComputedState = {};
+
+function toggleMSDrawer() {
+  const body = document.getElementById('ms-drawer-body');
+  if (!body) return;
+  body.style.display = body.style.display === 'none' ? 'block' : 'none';
+}
+
 /* Tab wrapper so Δ18–Δ01 panels and Δ19 Phase-Lock coexist cleanly */
 function openMdTab(tabName, el) {
   const pl = document.getElementById('panel-phaselock');
@@ -199,7 +465,263 @@ function openPhaseLockTab(el) {
   if (root) root.style.display = 'none';
   if (pl) pl.style.display = 'block';
 }
+function evaluateMaterialCandidate(presetKey, opts = {}) {
+  const p = MS_PRESET_DB[presetKey] || MS_PRESET_DB["1045_STEEL"];
+  const mult = opts.mult ?? parseFloat(document.getElementById('ms02-condition')?.value || '1.0');
+  const tempC = opts.tempC ?? parseFloat(document.getElementById('ms02-temp')?.value || '25');
+  const dtShock = opts.dtShock ?? parseFloat(document.getElementById('ms04-dt')?.value || '20');
+  const hbw = opts.hbw ?? parseFloat(document.getElementById('ms02-hbw')?.value || '');
+  const wAlpha = (opts.wAlpha ?? parseFloat(document.getElementById('ms06-walpha')?.value || '100')) / 100;
+  const ka = opts.ka ?? parseFloat(document.getElementById('ms03-surface')?.value || '0.92');
+  const temperC = opts.temperC ?? parseFloat(document.getElementById('ms07-temper')?.value || '400');
+  const caseHr = opts.caseHr ?? parseFloat(document.getElementById('ms07-time')?.value || '4');
+  const fab = opts.fab ?? (document.getElementById('ms09-fab')?.value || 'MACHINED');
+  const dE = opts.dE ?? parseFloat(document.getElementById('ms05-de')?.value || '0.05');
+  const iso = opts.iso ?? parseInt(document.getElementById('ms05-iso')?.value || '0', 10);
+  const grainDeg = opts.grainDeg ?? parseFloat(document.getElementById('ms14-angle')?.value || '0');
+  const woodMC = opts.woodMC ?? parseFloat(document.getElementById('ms14-mc')?.value || '12');
+  const ashbyMode = opts.ashbyMode ?? (document.getElementById('ms16-mode')?.value || 'SHAFT');
+  const dpa = opts.dpa ?? parseFloat(document.getElementById('ms17-dpa')?.value || '0');
+  const vf = opts.vf ?? parseFloat(document.getElementById('ms18-vf')?.value || '0.60');
+  const bField = opts.bField ?? parseFloat(document.getElementById('ms20-bfield')?.value || '0.4');
+  const wcRatio = opts.wcRatio ?? parseFloat(document.getElementById('ms11-wc')?.value || '0.42');
 
+  let effE = p.E;
+  let effG = p.G;
+  let effSy = p.Sy;
+  let effSut = p.Sut;
+  const alerts = [];
+  const activeLaws = [];
+
+  // MS-02 (2.8 & 2.15): HBW Proxy or Heat-Treat / Cold-Work Multiplier
+  if (!Number.isNaN(hbw) && hbw > 0 && p.family.startsWith('METAL')) {
+    effSut = hbw * 3.45;
+    effSy = effSut * 0.72;
+  } else if (p.family.startsWith('METAL')) {
+    effSy *= mult;
+    effSut *= (1 + (mult - 1) * 0.75);
+  }
+
+  // MS-06 (6.4): Lever Rule Phase Partitioning
+  const isHomogeneous = (wAlpha >= 0.99 || wAlpha <= 0.01);
+  if (!isHomogeneous) {
+    effSy = effSy * (0.75 + 0.25 * wAlpha);
+  }
+
+  // MS-07 (7.2 & 7.12): Diffusion Case Depth & Tempering Dissipation (Law 3)
+  const diffCoeff = 2.0e-5 * Math.exp(-140000 / (8.314 * (920 + 273.15))); // m^2/s at 920C carburizing
+  const caseDepthMm = +(2 * Math.sqrt(diffCoeff * caseHr * 3600) * 1000).toFixed(2);
+  if (mult >= 1.8 && p.family.startsWith('METAL')) {
+    const temperFactor = 1 - 0.35 * ((temperC - 150) / 500);
+    effSy *= temperFactor;
+    activeLaws.push('Law 3: Dissipation-Rate Bifurcation (Q&T)');
+  }
+
+  // MS-11 / MS-12: Abrams' Water-Cement Law & Prestress Shielding (Law 2)
+  if (p.family === 'CONCRETE') {
+    const fc28 = 96 / Math.pow(7, wcRatio);
+    effSy = +fc28.toFixed(1);
+    effE = +(4.7 * Math.sqrt(fc28)).toFixed(1);
+    activeLaws.push('Law 2: Pre-Stress Shielding (Concrete)');
+  }
+
+  // MS-13: Polymer Glass Transition Tg Gate
+  let cThermal = 1.0;
+  if (p.Tg && tempC > p.Tg - 15) {
+    cThermal *= 0.25;
+    effE *= 0.35;
+    effSy *= 0.35;
+    alerts.push(`MS-13 GLASS TRANSITION SOFTENING (T=${tempC}°C > Tg=${p.Tg}°C)`);
+  }
+
+  // MS-14: Orthotropic Wood Hankinson Grain-Angle & Moisture Scaling
+  if (p.family === 'WOOD_ORTHO') {
+    const rad = (grainDeg * Math.PI) / 180;
+    const sPar = p.Sy;
+    const sPerp = p.SyPerp || 5.5;
+    const hankinson = (sPar * sPerp) / (sPar * Math.sin(rad) ** 2 + sPerp * Math.cos(rad) ** 2);
+    const mcFactor = 1 - 0.025 * Math.max(0, Math.min(16, woodMC - 12));
+    effSy = hankinson * mcFactor;
+    effE = p.E * (Math.cos(rad) ** 2 + 0.06 * Math.sin(rad) ** 2) * mcFactor;
+    if (woodMC > 19) alerts.push(`MS-14 BIOLOGICAL DECAY RISK (MC=${woodMC}% > 19%)`);
+  }
+
+  // MS-18: Composite Rule of Mixtures (Voigt / Reuss)
+  if (p.family === 'COMPOSITE' && p.Ef && p.Em) {
+    const e1 = p.Ef * vf + p.Em * (1 - vf);
+    const e2 = (p.Ef * p.Em) / (p.Ef * (1 - vf) + p.Em * vf);
+    effE = 0.375 * e1 + 0.625 * e2;
+    effG = effE / (2 * (1 + p.nu));
+    effSy = p.Sy * (vf / 0.60);
+  }
+
+  // MS-09 & MS-19: Non-Associative Fabrication & Additive Z-Axis Gate (Law 6)
+  let fabFatigueMult = 1.0;
+  if (fab === 'FORGED') { fabFatigueMult = 1.10; }
+  else if (fab === 'CAST') { fabFatigueMult = 0.80; effSy *= 0.90; }
+  else if (fab === 'WELDED_HAZ') {
+    fabFatigueMult = 0.70;
+    if (mult > 1.1) {
+      effSy /= mult; // HAZ erases prior Q&T / Cold-Work!
+      alerts.push('LAW 6 / MS-09 HAZ SOFTENING: Weld after Q&T erased heat-treat gain');
+      activeLaws.push('Law 6: Non-Associative Process Penalty');
+    }
+  } else if (fab === 'ELECTROPLATED') {
+    if (effSut > 1000) {
+      alerts.push('MS-09 H-EMBRITTLEMENT ALERT: Bake at 195°C required (Sut > 1000 MPa)');
+    }
+  } else if (fab === 'LPBF_Z') {
+    effSy *= 0.90;
+    fabFatigueMult = 0.55;
+    alerts.push('MS-19 AM Z-AXIS ANISOTROPY: As-built vertical fatigue derated (0.55x)');
+  } else if (fab === 'LPBF_HIP') {
+    effSy *= 0.98;
+    fabFatigueMult = 0.95;
+  }
+
+  // MS-17: Radiation Displacement Damage (dpa) & DBTT Shift (Law 4)
+  let effDbtt = p.dbtt;
+  if (dpa > 0) {
+    if (p.family === 'POLYMER_SCISSION' && dpa > 0.01) {
+      cThermal *= 0.05;
+      effSy *= 0.15;
+      alerts.push('MS-17 PTFE RADIATION SCISSION BAN: Chain collapse under radiation');
+    } else if (p.family.startsWith('METAL') || p.family === 'SUPERALLOY') {
+      effSy += 180 * Math.sqrt(dpa);
+      effDbtt = p.dbtt + 35 * Math.sqrt(dpa);
+    }
+  }
+
+  // MS-02 (2.10) & MS-04 (4.7): Brittle Cliff & Thermal Shock Slew Gate (Law 4)
+  if (tempC < effDbtt && p.family !== 'CERAMIC_GLASS' && p.family !== 'CONCRETE') {
+    cThermal *= 0.35;
+    alerts.push(`LAW 4 BRITTLE CLIFF: Temp (${tempC}°C) < DBTT (${effDbtt.toFixed(0)}°C)`);
+    activeLaws.push('Law 4: Brittle Cliff Violation');
+  }
+  const sigmaThermalShock = (effE * 1e3 * p.cte * 1e-6 * dtShock) / (1 - p.nu);
+  const preComp = p.preComp || 0;
+  if (preComp > 0 || ka >= 1.1) activeLaws.push('Law 2: Pre-Stress Shielding');
+  if (sigmaThermalShock > (effSy + preComp)) {
+    cThermal *= 0.25;
+    alerts.push(`MS-04 THERMAL SHOCK FRACTURE: σ_th=${sigmaThermalShock.toFixed(0)} MPa > Limit`);
+    activeLaws.push('Law 4: Thermal Slew Violation');
+  }
+
+  // MS-04 (4.1): Homologous Temperature Creep Gate (Th >= 0.40)
+  const Th = (tempC + 273.15) / (p.Tm + 273.15);
+  if (Th >= 0.40) {
+    const creepDerate = Math.max(0.25, 1 - 1.35 * (Th - 0.40));
+    effSy *= creepDerate;
+    cThermal *= creepDerate;
+    alerts.push(`MS-04 CREEP REGIME ACTIVE (Th = ${Th.toFixed(2)} >= 0.40)`);
+  } else if (tempC > 25) {
+    const mildDerate = Math.max(0.55, 1 - 0.00075 * (tempC - 25));
+    effSy *= mildDerate;
+  }
+
+  // MS-03 (3.3 / 3.4): Endurance Limit Se & Marin Surface Factor
+  const SePrime = 0.50 * effSut;
+  const Se = +(ka * fabFatigueMult * SePrime).toFixed(1);
+  const cFatigue = p.knee ? 1.0 : 0.72;
+
+  // MS-05 (5.5 / 5.9): Galvanic Corrosion & Law 5 Apophatic Boundary Isolation
+  const effGalv = iso === 1 ? 0 : dE;
+  if (iso === 1) activeLaws.push('Law 5: Apophatic Boundary Isolation');
+  const cEnv = +(Math.exp(-1.4 * effGalv)).toFixed(3);
+  if (effGalv > 0.35) {
+    alerts.push(`MS-05 GALVANIC CORROSION RISK (ΔE = ${effGalv.toFixed(2)}V -> C_env=${cEnv})`);
+  }
+
+  // MS-15 / MS-20: Curie Temp, Superconducting Zero-Dissipation & MR Fluid (Law 7)
+  let zeroDissipation = false;
+  if (p.family === 'QUANTUM_SC' && tempC <= p.Tc_mag) {
+    zeroDissipation = true;
+    activeLaws.push('Law 7: Symmetry-Protected Zero Dissipation (ν→0)');
+  } else if (p.Tc_mag > 0 && tempC >= p.Tc_mag - 20) {
+    alerts.push(`MS-15 CURIE PHASE LOSS RISK (T=${tempC}°C near Tc=${p.Tc_mag}°C)`);
+  }
+  const mrYieldKPa = +(4.5 + 48 * Math.pow(bField, 1.75)).toFixed(1);
+
+  // MS-16: Ashby Merit Index & LGC-002 Multiplicative Survival Product (Law 1)
+  let ashbyM = effSy / p.rho;
+  if (ashbyMode === 'BEAM') ashbyM = Math.sqrt(effE) / p.rho;
+  else if (ashbyMode === 'SHAFT') ashbyM = Math.sqrt(effG) / p.rho;
+  else if (ashbyMode === 'PLATE') ashbyM = Math.cbrt(effE) / p.rho;
+
+  const normMerit = Math.min(1.0, ashbyM / (ashbyMode === 'TIE' ? 210 : 8.5));
+  const cGlobal = +(normMerit * cThermal * cEnv * cFatigue).toFixed(4);
+  if (cGlobal < 0.25) activeLaws.push('Law 1: Weakest-Lens Veto Warning');
+
+  return {
+    presetKey,
+    name: p.name,
+    family: p.family,
+    E: +effE.toFixed(2),
+    G: +effG.toFixed(2),
+    Sy: +effSy.toFixed(1),
+    Sut: +effSut.toFixed(1),
+    Se,
+    Th: +Th.toFixed(3),
+    caseDepthMm,
+    cEnv,
+    cThermal: +cThermal.toFixed(3),
+    ashbyM: +ashbyM.toFixed(2),
+    cGlobal,
+    mrYieldKPa,
+    zeroDissipation,
+    alerts,
+    activeLaws: [...new Set(activeLaws)]
+  };
+}
+function computeMSKernelState() {
+  const presetKey = document.getElementById('ms-preset')?.value || '1045_STEEL';
+  const st = evaluateMaterialCandidate(presetKey);
+  msComputedState = st;
+
+  const tel = document.getElementById('ms-live-telemetry');
+  if (tel) {
+    const alertLine = st.alerts.length ? `ALERTS: ${st.alerts.join(' | ')}` : `STATUS: ALL 20 CHAPTER BOUNDARY GATES NOMINAL`;
+    tel.textContent =
+      `[${st.name}] E = ${st.E} GPa | Sy = ${st.Sy} MPa | Sut = ${st.Sut} MPa | Endurance Se = ${st.Se} MPa\n` +
+      `Thermal Th = ${st.Th} | Carburized Case = ${st.caseDepthMm} mm | Galvanic C_env = ${st.cEnv} | MR Damper τ(B) = ${st.mrYieldKPa} kPa\n` +
+      `MS-16 Ashby Merit M = ${st.ashbyM} | Law 1 Global Survival C_F = ${st.cGlobal}\n` +
+      alertLine;
+    tel.style.color = st.alerts.length ? '#fbbf24' : '#34d399';
+  }
+
+  const badgeRow = document.getElementById('ms-law-badges');
+  if (badgeRow) {
+    badgeRow.innerHTML = st.activeLaws.length
+      ? st.activeLaws.map(l => `<span class="ms-pill">&#9878; ${l}</span>`).join('')
+      : `<span class="ms-pill">&#10003; Baseline Elastic Equilibrium Basin Active</span>`;
+  }
+
+  // If Law 7 Zero-Dissipation (Superconducting) is active, optionally zero out Δ19 pinning damping
+  if (st.zeroDissipation && document.getElementById('pl_nu')) {
+    document.getElementById('pl_nu').value = '0.00';
+  }
+}
+
+/* EXTENSION 5: MS-16 Multi-Objective Ashby + LGC-002 Auto-Select Solver */
+function runAshbyLGCAutoSelect() {
+  const ranked = Object.keys(MS_PRESET_DB).map(key => evaluateMaterialCandidate(key));
+  ranked.sort((a, b) => b.cGlobal - a.cGlobal);
+  const winner = ranked[0];
+  const runnerUp = ranked[1];
+
+  const sel = document.getElementById('ms-preset');
+  if (sel && winner) {
+    sel.value = winner.presetKey;
+    computeMSKernelState();
+    runMasterAssemblyChain();
+  }
+
+  const stEl = document.getElementById('orchestrator-status');
+  if (stEl && winner) {
+    stEl.style.color = '#34d399';
+    stEl.textContent = `MS-16 Auto-Select Winner: ${winner.name} (C_F=${winner.cGlobal}, M=${winner.ashbyM}) | #2: ${runnerUp.name} (${runnerUp.cGlobal})`;
+  }
+}
 /* Δ19 Sakaguchi–Kuramoto + Δ07 Shafts Bridge + LGC-002 Engine */
 let plThetas = [];
 let plOmegas = [];
@@ -230,7 +752,8 @@ function syncFromDelta07Shafts() {
   const effLen = (length !== null && length > 0) ? length : 500;
 
   const isImperial = (document.getElementById('unit_btn')?.textContent || '').includes('IMPERIAL');
-  const G = isImperial ? 11.5e6 : 79.3e3;
+  const activeG_GPa = msComputedState.G || 79.3;
+  const G = isImperial ? activeG_GPa * 145038 : activeG_GPa * 1000;
   const T_scaled = isImperial ? effTorque * 12 : effTorque * 1000;
   const J = (Math.PI * Math.pow(effDiam, 4)) / 32;
   const twistRad = (T_scaled * effLen) / (J * G);
@@ -245,8 +768,8 @@ function syncFromDelta07Shafts() {
 
   if (statusEl) {
     statusEl.textContent = usedFallback
-      ? `Bridge (Default Baseline): 1200 RPM | 150 N·m -> α = ${twistDeg.toFixed(1)}°, K = ${normalizedK.toFixed(2)} (Open Δ07 Shafts first to pull live inputs)`
-      : `Bridge Synced Δ07: Speed=${effRpm} | Torque=${effTorque} | D=${effDiam} | L=${effLen} -> Torsional Lag α = ${twistDeg.toFixed(1)}°, Stiffness K = ${normalizedK.toFixed(2)}`;
+      ? `Bridge (Baseline + MS G=${activeG_GPa} GPa): 1200 RPM | 150 N·m -> α = ${twistDeg.toFixed(1)}°, K = ${normalizedK.toFixed(2)}`
+      : `Bridge Synced Δ07 + MS-08 (G=${activeG_GPa} GPa): Speed=${effRpm} | Torque=${effTorque} | D=${effDiam} | L=${effLen} -> α = ${twistDeg.toFixed(1)}°, K = ${normalizedK.toFixed(2)}`;
   }
 }
 
@@ -342,6 +865,7 @@ function stepPhaseLock() {
 
   drawPhaseRing(psi, rRaw);
 }
+
 function drawPhaseRing(psi, rRaw) {
   const canvas = document.getElementById('pl_canvas');
   if (!canvas) return;
@@ -384,15 +908,16 @@ function drawPhaseRing(psi, rRaw) {
 
 function exportPhaseJSON() {
   const payload = {
-    module: 'fource_md_delta19_phaselock',
+    module: 'fource_md_ms_delta19_phaselock',
     timestamp_utc: new Date().toISOString(),
+    ms_constitutive_state: msComputedState,
     metrics: plLastMetrics,
     thetas_rad: plThetas.map(v => +v.toFixed(5))
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url; a.download = `fource_md_phaselock_${Date.now()}.json`; a.click();
+  a.href = url; a.download = `fource_md_ms_phaselock_${Date.now()}.json`; a.click();
   URL.revokeObjectURL(url);
 }
 
@@ -407,8 +932,7 @@ function exportPhaseCSV() {
   a.href = url; a.download = `fource_md_esp32_lut_${Date.now()}.csv`; a.click();
   URL.revokeObjectURL(url);
 }
-
-/* EXTENSION 3: Import HTE-Resonance-Observatory JSON -> Δ01–03 Materials */
+/* EXTENSION 3: Import HTE-Resonance-Observatory JSON -> CIF-MS-000 + Δ01–03 Materials */
 function importHTECompoundJSON(evt) {
   const file = evt.target.files[0];
   if (!file) return;
@@ -421,41 +945,36 @@ function importHTECompoundJSON(evt) {
       const cModal = parseFloat(data.modal_field?.c_modal ?? data.compound?.modal_coherence ?? 0.65);
       const fLock = parseFloat(data.modal_field?.fource_lock ?? 0.50);
 
-      // Map HTE overlay regime & modal coherence into baseline mechanical estimates (Metric MPa / GPa)
-      let estE = 190 + Math.round(cModal * 40); // GPa
-      let estSy = 280 + Math.round(fLock * 240); // MPa
-      if (overlay.includes('ARMOR')) { estE = 215; estSy = 620; }
-      else if (overlay.includes('PIEZO')) { estE = 110; estSy = 180; }
-   // Apply MS-02 (2.15) Strengthening Multiplier, (2.14) Service Temp Derating, & (2.8) HBW Override
-   const mult = parseFloat(document.getElementById('ms02-condition')?.value || '1.0');
-   const tempC = parseFloat(document.getElementById('ms02-temp')?.value || '25');
-   const hbw = parseFloat(document.getElementById('ms02-hbw')?.value || '');
-   if (!Number.isNaN(hbw) && hbw > 0) {
-     estSy = Math.round(hbw * 3.45 * 0.72); // MS-02 (2.8) Brinell -> Sy approximation
-   } else {
-     estSy = Math.round(estSy * mult);
-   }
-   const derate = tempC > 25 ? Math.max(0.35, 1.0 - 0.00085 * (tempC - 25)) : 1.0;
-   estSy = Math.round(estSy * derate);
-      
-      const isImp = (document.getElementById('unit_btn')?.textContent || '').includes('IMPERIAL');
-      const finalE = isImp ? +(estE * 0.145038).toFixed(2) : estE; // Mpsi vs GPa
-      const finalSy = isImp ? +(estSy * 0.145038).toFixed(1) : estSy; // ksi vs MPa
+      let baseE = 190 + Math.round(cModal * 40);
+      let baseSy = 280 + Math.round(fLock * 240);
+      if (overlay.includes('ARMOR')) { baseE = 215; baseSy = 620; }
+      else if (overlay.includes('PIEZO')) { baseE = 110; baseSy = 180; }
 
-      // Populate Δ01–03 Material inputs if present in DOM
-      const root = document.getElementById('panels-root');
-      let injected = 0;
-      if (root) {
-        root.querySelectorAll('input').forEach(inp => {
-          const key = ((inp.id || '') + ' ' + (inp.closest('div, label, tr')?.textContent || '')).toLowerCase();
-          if (key.includes('yield') || key.includes('sy')) { inp.value = finalSy; injected++; }
-          else if ((key.includes('modulus') || key.includes('elastic')) && !key.includes('shear')) { inp.value = finalE; injected++; }
-        });
+      MS_PRESET_DB["HTE_CUSTOM"] = {
+        name: `HTE Import: ${formula} [${overlay}]`,
+        family: overlay.includes('PIEZO') ? 'SMART_PIEZO' : 'METAL_BCC',
+        E: baseE, G: +(baseE / 2.6).toFixed(1), Sy: baseSy, Sut: Math.round(baseSy * 1.35),
+        rho: 7.80, Tm: 1480, cte: 11.5, nu: 0.29, knee: true, dbtt: -20, Kic: 65, Tc_mag: 0
+      };
+
+      const sel = document.getElementById('ms-preset');
+      if (sel) {
+        let opt = sel.querySelector('option[value="HTE_CUSTOM"]');
+        if (!opt) {
+          opt = document.createElement('option');
+          opt.value = 'HTE_CUSTOM';
+          sel.prepend(opt);
+        }
+        opt.textContent = `HTE JSON: ${formula} [${overlay}]`;
+        sel.value = 'HTE_CUSTOM';
       }
 
+      computeMSKernelState();
+      runMasterAssemblyChain();
       document.getElementById('part_name').value = `${formula} [${overlay}] Assembly`;
+
       const st = document.getElementById('orchestrator-status');
-      if (st) st.textContent = `HTE Loaded (${formula} | ${overlay}): E=${finalE}, Sy=${finalSy} -> Injected into ${injected} fields`;
+      if (st) st.textContent = `HTE Loaded (${formula} | ${overlay}): E=${msComputedState.E} GPa, Sy=${msComputedState.Sy} MPa -> Chained to MD`;
     } catch (err) {
       alert('Invalid HTE JSON file: ' + err.message);
     }
@@ -463,31 +982,23 @@ function importHTECompoundJSON(evt) {
   reader.readAsText(file);
 }
 
-/* EXTENSION 1: Master Assembly Chain (Δ01 Materials -> Δ07 Shafts -> Δ08 Bearings -> Δ19 Phase-Lock) */
+/* EXTENSION 1: Master Assembly Chain (CIF-MS-000 -> Δ01 Materials -> Δ07 Shafts -> Δ19 Phase-Lock) */
 function runMasterAssemblyChain() {
+  computeMSKernelState();
   const root = document.getElementById('panels-root');
-  let sy = null, modE = null, shaftDiam = null, torque = null;
+  const isImp = (document.getElementById('unit_btn')?.textContent || '').includes('IMPERIAL');
+  const finalE = isImp ? +(msComputedState.E * 0.145038).toFixed(2) : msComputedState.E;
+  const finalSy = isImp ? +(msComputedState.Sy * 0.145038).toFixed(1) : msComputedState.Sy;
+  const finalSe = isImp ? +(msComputedState.Se * 0.145038).toFixed(1) : msComputedState.Se;
 
   if (root) {
-    // 1. Harvest Material Properties from Δ01–03
-    root.querySelectorAll('input').forEach(inp => {
-      const val = parseFloat(inp.value);
-      if (Number.isNaN(val)) return;
-      const key = ((inp.id || '') + ' ' + (inp.closest('div, label, tr')?.textContent || '')).toLowerCase();
-      if (sy === null && (key.includes('yield') || key.includes('sy'))) sy = val;
-      if (modE === null && (key.includes('modulus') || key.includes('elastic')) && !key.includes('shear')) modE = val;
-      if (shaftDiam === null && key.includes('diam')) shaftDiam = val;
-      if (torque === null && key.includes('torque')) torque = val;
-    });
-
-    // 2. Propagate Yield & Modulus into downstream chapter inputs
     root.querySelectorAll('input').forEach(inp => {
       const key = ((inp.id || '') + ' ' + (inp.closest('div, label, tr')?.textContent || '')).toLowerCase();
-      if (sy !== null && (key.includes('allowable') || key.includes('sy'))) inp.value = sy;
-      if (modE !== null && key.includes('young')) inp.value = modE;
+      if (key.includes('yield') || key.includes('sy') || key.includes('allowable')) inp.value = finalSy;
+      else if ((key.includes('modulus') || key.includes('elastic') || key.includes('young')) && !key.includes('shear')) inp.value = finalE;
+      else if (key.includes('endurance') || key.includes('fatigue')) inp.value = finalSe;
     });
 
-    // 3. Trigger all chapter calculate buttons silently
     root.querySelectorAll('button').forEach(btn => {
       const txt = (btn.textContent || '').toLowerCase();
       if (txt.includes('calc') || txt.includes('audit') || txt.includes('check') || txt.includes('solve')) {
@@ -496,16 +1007,17 @@ function runMasterAssemblyChain() {
     });
   }
 
-  // 4. Synchronize Δ19 Coupled Rotor Phase-Lock from Δ07 Shafts
   if (typeof syncFromDelta07Shafts === 'function') {
     syncFromDelta07Shafts();
   }
 
   const st = document.getElementById('orchestrator-status');
   if (st) {
-    st.textContent = `Master Chain Executed: Sy=${sy ?? 'Base'} | E=${modE ?? 'Base'} -> Propagated to Shafts & Δ19 Phase-Lock`;
+    st.style.color = msComputedState.alerts.length ? '#fbbf24' : '#38bdf8';
+    st.textContent = `Master Chain (${msComputedState.name}): Sy=${finalSy}, E=${finalE}, Se=${finalSe}, C_F=${msComputedState.cGlobal}`;
   }
 }
+
 /* EXTENSION 2: Worst-Case Tolerance & Load Shock Envelope */
 function runWorstCaseEnvelope() {
   const root = document.getElementById('panels-root');
@@ -516,11 +1028,9 @@ function runWorstCaseEnvelope() {
     return;
   }
 
-  // Snapshot nominal values
   const nominal = inputs.map(inp => inp.value);
-  let failures = [];
+  let failures = [...(msComputedState.alerts || [])];
 
-  // Perturb loads/forces +15% and strengths/tolerances -10% (worst-case corner)
   inputs.forEach(inp => {
     const val = parseFloat(inp.value);
     if (Number.isNaN(val) || val === 0) return;
@@ -532,13 +1042,11 @@ function runWorstCaseEnvelope() {
     }
   });
 
-  // Re-run all chapter calculators at worst-case corner
   root.querySelectorAll('button').forEach(btn => {
     const txt = (btn.textContent || '').toLowerCase();
     if (txt.includes('calc') || txt.includes('audit') || txt.includes('check') || txt.includes('solve')) btn.click();
   });
 
-  // Scan outputs for FAIL / UNSAFE / EXCEED flags
   root.querySelectorAll('.result, .output, [id*="res"], [id*="out"], [id*="status"]').forEach(el => {
     const txt = (el.textContent || '').toUpperCase();
     if (txt.includes('FAIL') || txt.includes('UNSAFE') || txt.includes('EXCEED') || txt.includes('YIELDED')) {
@@ -547,7 +1055,6 @@ function runWorstCaseEnvelope() {
     }
   });
 
-  // Restore nominal values & re-evaluate clean state
   inputs.forEach((inp, idx) => { inp.value = nominal[idx]; });
   root.querySelectorAll('button').forEach(btn => {
     const txt = (btn.textContent || '').toLowerCase();
@@ -559,11 +1066,10 @@ function runWorstCaseEnvelope() {
   if (st) {
     st.textContent = uniqueFails.length
       ? `ENVELOPE ALERT (+15% Load / -10% Margin): Vulnerable in [${uniqueFails.join(', ')}]`
-      : `ENVELOPE PASSED (+15% Load / -10% Margin): All Active Chapters Hold Safe Basin`;
+      : `ENVELOPE PASSED (+15% Load / -10% Margin): All 20 MS + 19 MD Chapters Hold Safe Basin`;
     st.style.color = uniqueFails.length ? '#f87171' : '#34d399';
   }
 }
-
 /* EXTENSION 4: Shop-Floor BOM, Tolerance & Inspection CSV Packager */
 async function exportShopFloorBOMCSV() {
   const getVal = id => (document.getElementById(id)?.value || '').trim();
@@ -574,6 +1080,10 @@ async function exportShopFloorBOMCSV() {
   const rows = [
     ['Job_ID', 'Part_Rev', 'Units', 'Chapter_Module', 'Parameter_or_Check', 'Verified_Value']
   ];
+
+  Object.entries(msComputedState).forEach(([k, v]) => {
+    rows.push([jobId, partName, units, 'CIF-MS-000_Materials', k, Array.isArray(v) ? v.join('; ') : String(v)]);
+  });
 
   const scrapeSection = container => {
     if (!container) return;
@@ -608,7 +1118,7 @@ async function exportShopFloorBOMCSV() {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `fource_md_shop_bom_${jobId.replace(/[^a-zA-Z0-9_-]/g, '_')}.csv`;
+  a.download = `fource_md_ms_shop_bom_${jobId.replace(/[^a-zA-Z0-9_-]/g, '_')}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 
@@ -616,7 +1126,7 @@ async function exportShopFloorBOMCSV() {
   if (st) st.textContent = `Shop BOM CSV Exported (${rows.length - 1} rows | SHA-256: ${digest.slice(0, 14)}…)`;
 }
 
-  
+computeMSKernelState();
 resetPhaseLock();
 setInterval(stepPhaseLock, 50);
 
@@ -630,7 +1140,17 @@ async function copyLumenAuditPayload() {
   const units = (document.getElementById('unit_btn')?.textContent || 'Units: METRIC').trim();
   const activeTab = (document.querySelector('.tab.active')?.textContent || 'All Domains').trim();
 
-  const lines = [];
+  const msSummary = [
+    `### CIF-MS-000 Constitutive & 7-Law Verification (MS-01 – MS-20)`,
+    `- Material: ${msComputedState.name} (${msComputedState.family})`,
+    `- E = ${msComputedState.E} GPa | G = ${msComputedState.G} GPa | Sy = ${msComputedState.Sy} MPa | Sut = ${msComputedState.Sut} MPa | Se = ${msComputedState.Se} MPa`,
+    `- Thermal Th = ${msComputedState.Th} | Case Depth = ${msComputedState.caseDepthMm} mm | Galvanic C_env = ${msComputedState.cEnv}`,
+    `- Ashby Merit M = ${msComputedState.ashbyM} | LGC Global Survival C_F = ${msComputedState.cGlobal}`,
+    `- Active Derived Laws: ${(msComputedState.activeLaws || []).join('; ') || 'Baseline Elastic Equilibrium'}`,
+    `- Boundary Alerts: ${(msComputedState.alerts || []).join(' | ') || 'NONE'}`
+  ].join('\n');
+
+  const lines = [msSummary];
   const collectFrom = container => {
     if (!container) return;
     container.querySelectorAll('.panel, section, fieldset, .card, .pl-card').forEach((sec, idx) => {
@@ -651,15 +1171,14 @@ async function copyLumenAuditPayload() {
   collectFrom(document.getElementById('panels-root'));
   collectFrom(document.getElementById('panel-phaselock'));
 
-  const body = lines.length ? lines.join('\n\n') : '- [ACTIVE DOMAIN] ' + activeTab + ' (Enter parameters in panels to populate values)';
   const rawPayload = [
-    `# FOURCE-MD DETERMINISTIC AUDIT PAYLOAD (CIF-MD-000)`,
+    `# FOURCE-MD + MS DETERMINISTIC AUDIT PAYLOAD (CIF-MS-000 & CIF-MD-000)`,
     `- **Job / Project:** ${jobId}`,
     `- **Part / Print Rev:** ${partName}`,
     `- **Prepared By:** ${engineer} | **Date:** ${auditDate}`,
     `- **${units}** | **Active Domain:** ${activeTab}`,
     ``,
-    body
+    lines.join('\n\n')
   ].join('\n');
 
   let digest = 'local-unhashed';

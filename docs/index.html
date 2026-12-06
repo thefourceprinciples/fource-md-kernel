@@ -107,6 +107,14 @@
       <button onclick="runMasterAssemblyChain()">2. Chain Δ01 &rarr; Δ07 &rarr; Δ19</button>
       <button class="secondary" onclick="runWorstCaseEnvelope()">3. Worst-Case Envelope</button>
       <button class="secondary" onclick="exportShopFloorBOMCSV()">4. Export Shop BOM CSV</button>
+   <select id="ms02-condition" title="MS-02 (2.15) Strengthening State" style="padding:0.35rem;border-radius:5px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;font-size:0.78rem;">
+     <option value="1.0">MS-02: Annealed (1.0x)</option>
+     <option value="1.25">MS-02: Normalized (1.25x)</option>
+     <option value="1.45">MS-02: Cold-Worked (1.45x)</option>
+     <option value="1.85">MS-02: Q&amp;T Martensite (1.85x)</option>
+   </select>
+   <input type="number" id="ms02-temp" value="25" title="MS-02 (2.14) Service Temp (°C)" placeholder="Temp °C" style="width:74px;padding:0.35rem;border-radius:5px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;font-size:0.78rem;" />
+   <input type="number" id="ms02-hbw" value="" title="MS-02 (2.8) Optional Brinell HBW Override" placeholder="HBW (opt)" style="width:82px;padding:0.35rem;border-radius:5px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;font-size:0.78rem;" />
     </div>
     <div id="orchestrator-status" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.78rem;color:#38bdf8;">Orchestrator Ready: 4-Stage Pipeline Armed</div>
   </div>
@@ -418,7 +426,18 @@ function importHTECompoundJSON(evt) {
       let estSy = 280 + Math.round(fLock * 240); // MPa
       if (overlay.includes('ARMOR')) { estE = 215; estSy = 620; }
       else if (overlay.includes('PIEZO')) { estE = 110; estSy = 180; }
-
+   // Apply MS-02 (2.15) Strengthening Multiplier, (2.14) Service Temp Derating, & (2.8) HBW Override
+   const mult = parseFloat(document.getElementById('ms02-condition')?.value || '1.0');
+   const tempC = parseFloat(document.getElementById('ms02-temp')?.value || '25');
+   const hbw = parseFloat(document.getElementById('ms02-hbw')?.value || '');
+   if (!Number.isNaN(hbw) && hbw > 0) {
+     estSy = Math.round(hbw * 3.45 * 0.72); // MS-02 (2.8) Brinell -> Sy approximation
+   } else {
+     estSy = Math.round(estSy * mult);
+   }
+   const derate = tempC > 25 ? Math.max(0.35, 1.0 - 0.00085 * (tempC - 25)) : 1.0;
+   estSy = Math.round(estSy * derate);
+      
       const isImp = (document.getElementById('unit_btn')?.textContent || '').includes('IMPERIAL');
       const finalE = isImp ? +(estE * 0.145038).toFixed(2) : estE; // Mpsi vs GPa
       const finalSy = isImp ? +(estSy * 0.145038).toFixed(1) : estSy; // ksi vs MPa

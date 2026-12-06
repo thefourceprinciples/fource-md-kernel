@@ -1,5 +1,6 @@
 document.getElementById("audit_date").value = new Date().toISOString().split("T")[0];
 let UNIT_MODE = "METRIC";
+window.VISITED_PANELS = new Set(["pressfit"]);
 
 document.querySelectorAll(".metric").forEach(m => {
   const k = m.querySelector(".k"), v = m.querySelector(".v");
@@ -19,31 +20,30 @@ const LABELS = {
   METRIC: {
     pf_d: ["Shaft Diameter d (mm)", 35, 0.5], pf_do: ["Hub Outer Dia D_o (mm)", 75, 1],
     pf_delta_d: ["Diametral Interference Δd (mm)", 0.044, 0.002], pf_len: ["Engaged Length L (mm)", 35, 1],
-    pf_treq: ["Required Torque T_req (N·m)", 120, 5], pf_sy: ["Hub Yield S_y (MPa)", 450, 10],
-    pf_e: ["Modulus E (GPa)", 207, 1], bt_pext: ["External Load / Bolt P (N)", 12000, 500],
+    pf_treq: ["Required Torque T_req (N·m)", 120, 5], pf_sy: ["Hub Yield S_y (MPa)", 655, 10],
+    pf_e: ["Modulus E (GPa)", 210, 1], bt_pext: ["External Load / Bolt P (N)", 12000, 500],
     bt_kb: ["Bolt Stiffness k_b (kN/mm)", 420, 20], bt_km: ["Member Stiffness k_m (kN/mm)", 1900, 50],
-    st_t1: ["Feature 1 ±t₁ (mm)", 0.05, 0.005], st_t2: ["Feature 2 ±t₂ (mm)", 0.08, 0.005],
+    st_t1: ["Feature 1 ±t₁ (mm)", 0.05, 0.005], st_t2: ["Feature 2 ±t₂ (mm)", 0.03, 0.005],
     st_t3: ["Feature 3 ±t₃ (mm)", 0.04, 0.005], st_t4: ["Feature 4 ±t₄ (mm)", 0.05, 0.005],
-    st_nom: ["Nominal Gap (mm)", 0.18, 0.01], st_min: ["Min Required Gap (mm)", 0.02, 0.005],
+    st_nom: ["Nominal Gap (mm)", 0.20, 0.01], st_min: ["Min Required Gap (mm)", 0.02, 0.005],
     sh_ma: ["Bending Moment M_a (N·m)", 140, 10], sh_tm: ["Steady Torque T_m (N·m)", 180, 10],
     sh_span: ["Bearing Span L (mm)", 180, 10], sh_frad: ["Radial Load F_rad (N)", 3100, 100],
-    sh_se: ["Endurance S_e (MPa)", 280, 10], sh_sut: ["Ultimate S_ut (MPa)", 850, 10]
+    sh_se: ["Endurance S_e (MPa)", 391, 10], sh_sut: ["Ultimate S_ut (MPa)", 850, 10]
   },
   INCH: {
     pf_d: ["Shaft Diameter d (in)", 1.500, 0.025], pf_do: ["Hub Outer Dia D_o (in)", 3.000, 0.05],
     pf_delta_d: ["Diametral Interference Δd (in)", 0.0018, 0.0001], pf_len: ["Engaged Length L (in)", 1.500, 0.05],
-    pf_treq: ["Required Torque T_req (lb·ft)", 90, 5], pf_sy: ["Hub Yield S_y (ksi)", 65, 2],
-    pf_e: ["Modulus E (Mpsi)", 30.0, 0.5], bt_pext: ["External Load / Bolt P (lbf)", 2800, 100],
+    pf_treq: ["Required Torque T_req (lb·ft)", 90, 5], pf_sy: ["Hub Yield S_y (ksi)", 95, 2],
+    pf_e: ["Modulus E (Mpsi)", 30.5, 0.5], bt_pext: ["External Load / Bolt P (lbf)", 2800, 100],
     bt_kb: ["Bolt Stiffness k_b (klbf/in)", 2400, 100], bt_km: ["Member Stiffness k_m (klbf/in)", 10800, 250],
-    st_t1: ["Feature 1 ±t₁ (in)", 0.002, 0.0002], st_t2: ["Feature 2 ±t₂ (in)", 0.003, 0.0002],
+    st_t1: ["Feature 1 ±t₁ (in)", 0.002, 0.0002], st_t2: ["Feature 2 ±t₂ (in)", 0.0012, 0.0002],
     st_t3: ["Feature 3 ±t₃ (in)", 0.0015, 0.0002], st_t4: ["Feature 4 ±t₄ (in)", 0.002, 0.0002],
-    st_nom: ["Nominal Gap (in)", 0.007, 0.0005], st_min: ["Min Required Gap (in)", 0.001, 0.0002],
+    st_nom: ["Nominal Gap (in)", 0.008, 0.0005], st_min: ["Min Required Gap (in)", 0.001, 0.0002],
     sh_ma: ["Bending Moment M_a (lb·ft)", 105, 5], sh_tm: ["Steady Torque T_m (lb·ft)", 135, 5],
     sh_span: ["Bearing Span L (in)", 7.0, 0.25], sh_frad: ["Radial Load F_rad (lbf)", 700, 25],
-    sh_se: ["Endurance S_e (ksi)", 40, 2], sh_sut: ["Ultimate S_ut (ksi)", 125, 5]
+    sh_se: ["Endurance S_e (ksi)", 56.7, 2], sh_sut: ["Ultimate S_ut (ksi)", 123, 5]
   }
 };
-
 function toggleUnits() {
   UNIT_MODE = UNIT_MODE === "METRIC" ? "INCH" : "METRIC";
   document.getElementById("unit_btn").textContent = UNIT_MODE === "METRIC" ? "Units: METRIC (mm / N)" : "Units: INCH (in / lbf)";
@@ -53,15 +53,43 @@ function toggleUnits() {
   }
   document.getElementById("bt_size").innerHTML = UNIT_MODE === "METRIC" ? METRIC_BOLTS : INCH_BOLTS;
   document.getElementById("bt_grade").innerHTML = UNIT_MODE === "METRIC" ? METRIC_GRADES : INCH_GRADES;
-  applyBoltPreset(); calcPressFit(); calcStackup(); calcShaft();
+  if (typeof msComputedState !== "undefined" && msComputedState) {
+    window.syncAllPanelsToMaterial(msComputedState);
+  } else {
+    applyBoltPreset(); calcPressFit(); calcStackup(); calcShaft();
+  }
 }
 
 function switchTab(id, el) {
+  window.VISITED_PANELS.add(id);
   document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
   document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
-  el.classList.add("active");
-  document.getElementById("panel-" + id).classList.add("active");
+  if (el) el.classList.add("active");
+  const target = document.getElementById("panel-" + id);
+  if (target) target.classList.add("active");
 }
+
+window.syncAllPanelsToMaterial = function(ms) {
+  if (!ms) return;
+  const toUnit = (valMetric, factorInch) => UNIT_MODE === "INCH" ? +(valMetric * factorInch).toFixed(3) : +Number(valMetric).toFixed(2);
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el && Number.isFinite(v)) el.value = v; };
+
+  setVal("pf_e", toUnit(ms.E, 0.145038));
+  setVal("pf_sy", toUnit(ms.Sy, 0.145038));
+  setVal("sh_se", toUnit(ms.Se, 0.145038));
+  setVal("sh_sut", toUnit(ms.Sut, 0.145038));
+  setVal("rel_e", toUnit(ms.E, 0.145038));
+  setVal("rel_sut", toUnit(ms.Sut, 0.145038));
+  if (ms.rho) setVal("rel_rho", UNIT_MODE === "INCH" ? +(ms.rho * 3.61273e-5).toFixed(4) : Math.round(ms.rho));
+  setVal("vm_sy", toUnit(ms.Sy, 0.145038));
+  setVal("wd_sut", toUnit(ms.Sut, 0.145038));
+
+  calcPressFit(); calcStackup(); calcShaft();
+  if (typeof calcReliability === "function") calcReliability();
+  if (typeof calcStressBuckling === "function") calcStressBuckling();
+  if (typeof calcWelds === "function") calcWelds();
+  if (typeof calcGears === "function") calcGears();
+};
 
 function fallbackQuickHash(str) {
   let h = 2166136261 >>> 0;
@@ -80,6 +108,59 @@ async function computeDeltaHash(prefix, canonicalPayload) {
   }
   return fallbackQuickHash(JSON.stringify({ prefix, ...canonicalPayload }));
 }
+window.PANEL_PREFIX_MAP = {
+  pressfit: "pf", bolts: "bt", welds: "wd", stackup: "st", shaft: "sh",
+  reliability: "rel", stress: "vm", bearings: "brg", gears: "gr", brakes: "brk"
+};
+
+window.buildCompactLumenPayload = function(options = {}) {
+  const activeOnly = options.activeOnly !== false;
+  const maxChars = options.maxChars || 6200;
+  const modules = {};
+
+  for (const [panelId, prefix] of Object.entries(window.PANEL_PREFIX_MAP)) {
+    if (activeOnly && !window.VISITED_PANELS.has(panelId)) continue;
+    const banner = document.getElementById(prefix + "_banner");
+    const statusEl = document.getElementById(prefix + "_status_text");
+    const hashEl = document.getElementById(prefix + "_hash");
+    const cucEl = document.getElementById(prefix + "_cuc");
+    const violEl = document.getElementById(prefix + "_violations");
+    const panelEl = document.getElementById("panel-" + panelId);
+    const inputs = {};
+    if (panelEl) {
+      panelEl.querySelectorAll("input, select").forEach(inp => {
+        if (inp.id) inputs[inp.id] = inp.value;
+      });
+    }
+    modules[panelId] = {
+      status: statusEl ? statusEl.textContent.trim() : "UNRUN",
+      passed: banner ? banner.classList.contains("status-pass") : false,
+      sha256: hashEl && hashEl.dataset.sha256 ? hashEl.dataset.sha256 : "",
+      cuc: cucEl ? cucEl.textContent.replace(/\s+/g, " ").trim() : "",
+      violations: violEl ? Array.from(violEl.querySelectorAll("li")).map(li => li.textContent.trim()) : [],
+      inputs
+    };
+  }
+
+  const envelope = {
+    schema: "fource-audit-1.0",
+    job_id: (document.getElementById("job_id") || {}).value || "UNSPECIFIED",
+    part_rev: (document.getElementById("part_rev") || {}).value || "Rev A",
+    units: UNIT_MODE,
+    active_only: activeOnly,
+    materials: typeof msComputedState !== "undefined" ? msComputedState : null,
+    modules
+  };
+
+  const compact = JSON.stringify(envelope);
+  if (compact.length <= maxChars) return [compact];
+
+  const keys = Object.keys(modules);
+  const mid = Math.ceil(keys.length / 2);
+  const part1 = JSON.stringify({ ...envelope, part: "1/2", modules: Object.fromEntries(keys.slice(0, mid).map(k => [k, modules[k]])) });
+  const part2 = JSON.stringify({ ...envelope, part: "2/2", modules: Object.fromEntries(keys.slice(mid).map(k => [k, modules[k]])) });
+  return [part1, part2];
+};
 
 async function renderResult(prefix, passed, passMsg, failMsg, cK, cT, violations, rawOrObj) {
   const cPhi = 1.0;
@@ -102,6 +183,7 @@ async function renderResult(prefix, passed, passMsg, failMsg, cK, cT, violations
   document.getElementById(prefix + "_cuc").innerHTML = `<strong>CUC Telemetry:</strong> C_K = ${cK.toFixed(2)} &bull; C_T = ${cT.toFixed(2)} &bull; <strong>C_total = ${cTotal}</strong> &bull; <strong>Distortion E_total = ${eTotal}</strong>`;
   document.getElementById(prefix + "_violations").innerHTML = violations.map(v => `<li>${v}</li>`).join("");
 }
+
 function calcPressFit() {
   const inMode = UNIT_MODE === "INCH";
   const d = (+document.getElementById("pf_d").value || 1) * (inMode ? 25.4 : 1);
@@ -111,7 +193,7 @@ function calcPressFit() {
   const tReq = (+document.getElementById("pf_treq").value || 0.1) * (inMode ? 1.35582 : 1);
   const Sy = (+document.getElementById("pf_sy").value || 1) * (inMode ? 6.89476 : 1);
   const mu = +document.getElementById("pf_mu").value || 0;
-  const E = (+document.getElementById("pf_e").value || 207) * (inMode ? 6.89476 : 1) * 1e9;
+  const E = (+document.getElementById("pf_e").value || 210) * (inMode ? 6.89476 : 1) * 1e9;
 
   const R = (d / 2) / 1000, Ro = (Do / 2) / 1000, deltaR = (deltaD / 2) / 1000;
   const pPa = (E * deltaR / (2 * R)) * (1 - Math.pow(R / Ro, 2));
@@ -135,7 +217,6 @@ function calcPressFit() {
     p_MPa: pMPa, t_slip_Nm: tSlip, sf_slip: sfSlip, hoop_MPa: hoopMPa, sf_yield: sfYield
   });
 }
-
 function applyBoltPreset() {
   const [d, at] = document.getElementById("bt_size").value.split(",").map(Number);
   window._boltD = d; window._boltAt = at;
@@ -204,12 +285,12 @@ function calcShaft() {
   const Tm = (+document.getElementById("sh_tm").value || 0) * (inMode ? 1.35582 : 1);
   const span = ((+document.getElementById("sh_span").value || 100) * (inMode ? 25.4 : 1)) / 1000;
   const Frad = (+document.getElementById("sh_frad").value || 0) * (inMode ? 4.44822 : 1);
-  const Se = (+document.getElementById("sh_se").value || 250) * (inMode ? 6.89476 : 1) * 1e6;
-  const Sut = (+document.getElementById("sh_sut").value || 800) * (inMode ? 6.89476 : 1) * 1e6;
+  const Se = (+document.getElementById("sh_se").value || 391) * (inMode ? 6.89476 : 1) * 1e6;
+  const Sut = (+document.getElementById("sh_sut").value || 850) * (inMode ? 6.89476 : 1) * 1e6;
   const N = +document.getElementById("sh_nsf").value || 2.0;
   const sLim = +document.getElementById("sh_slim").value || 0.001;
 
-  const activeEGPa = (typeof msComputedState !== "undefined" && msComputedState.E) ? msComputedState.E : 207;
+  const activeEGPa = (typeof msComputedState !== "undefined" && msComputedState.E) ? msComputedState.E : 210;
   const E = activeEGPa * 1e9;
 
   const dMinM = Math.cbrt((16 * N / Math.PI) * (((4.0 * Ma) / Se) + ((Math.sqrt(3) * 1.6 * Tm) / Sut)));

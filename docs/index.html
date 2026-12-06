@@ -1248,74 +1248,87 @@ async function copyLumenAuditPayload() {
   const auditDate = getVal('audit_date') || new Date().toISOString().slice(0, 10);
   const units = (document.getElementById('unit_btn')?.textContent || 'Units: METRIC').trim();
   const activeTab = (document.querySelector('.tab.active')?.textContent || 'All Domains').trim();
+  const htCond = document.getElementById('ms02-condition')?.selectedOptions?.[0]?.textContent?.trim() || 'Baseline';
+  const surfCond = document.getElementById('ms03-surface')?.selectedOptions?.[0]?.textContent?.trim() || 'Machined';
+  const fabRoute = document.getElementById('ms09-fab')?.selectedOptions?.[0]?.textContent?.trim() || 'Machined from Bar';
 
   if (!msComputedState.ms_hash) {
     await computeMSKernelState();
   }
 
   const assemblyLedger = [];
-  const collectLedgerFrom = async (container) => {
-    if (!container) return;
-    const sections = Array.from(container.querySelectorAll('.panel, section, fieldset, .card, .pl-card'));
-    for (let idx = 0; idx < sections.length; idx++) {
-      const sec = sections[idx];
-      const heading = (sec.querySelector('h2, h3, legend, .panel-title')?.textContent || `Sub-Assembly ${idx + 1}`).trim();
-      const deltaMatch = heading.match(/Δ\d{2}/);
-      const deltaId = deltaMatch ? deltaMatch[0] : `MOD-${String(idx + 1).padStart(2, '0')}`;
+  const panels = Array.from(document.querySelectorAll('#panels-root > .panel, #panel-phaselock'));
 
-      const inputs = {};
-      sec.querySelectorAll('input, select').forEach(el => {
-        if (el.type === 'file' || el.value === '') return;
-        const lbl = (el.closest('div, label, tr')?.querySelector('label, th, span')?.textContent || el.id || 'Param').trim();
-        const num = parseFloat(el.value);
-        inputs[lbl] = Number.isNaN(num) ? el.value : num;
-      });
+  for (let idx = 0; idx < panels.length; idx++) {
+    const sec = panels[idx];
+    const heading = (sec.querySelector('h2, h3')?.textContent || `Sub-Assembly ${idx + 1}`).trim();
+    const deltaMatch = heading.match(/Δ\d{2}(?:–Δ?\d{2})?/);
+    const deltaId = deltaMatch ? deltaMatch[0] : `MOD-${String(idx + 1).padStart(2, '0')}`;
 
-      const outputs = [];
-      const violations = [];
-      sec.querySelectorAll('.result, .output, [id*="res"], [id*="out"], [id*="status"], [id*="cuc"]').forEach(el => {
-        const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-        if (txt && txt.length < 260) {
-          outputs.push(txt);
-          const up = txt.toUpperCase();
-          if (up.includes('FAIL') || up.includes('UNSAFE') || up.includes('EXCEED') || up.includes('VIOLAT') || up.includes('DRIFTING')) {
-            violations.push(txt);
-          }
-        }
-      });
+    const inputs = {};
+    sec.querySelectorAll('input, select').forEach(el => {
+      if (el.type === 'file' || el.value === '') return;
+      const lbl = (el.closest('.field, div')?.querySelector('label')?.textContent || el.id || 'Param').trim();
+      const num = parseFloat(el.value);
+      inputs[lbl] = Number.isNaN(num) ? el.value : num;
+    });
 
-      if (Object.keys(inputs).length || outputs.length) {
-        const uniqueOutputs = [...new Set(outputs)];
-        const cK = violations.length === 0 ? 0.96 : 0.30;
-        const cT = msComputedState.cGlobal ?? 0.95;
-        const cPhi = deltaId === 'Δ19' ? (plLastMetrics.r_alpha ?? 1.0) : 1.0;
-        const cuc = computeUnifiedCUC(cK, cT, cPhi, 0.0);
-        const passed = violations.length === 0 && cuc.C_total >= 0.50;
+    const calculatedMetrics = {};
+    sec.querySelectorAll('.metric').forEach(m => {
+      const k = m.querySelector('.k')?.textContent?.trim();
+      const v = m.querySelector('.v')?.textContent?.trim();
+      if (k && v && v !== '—') calculatedMetrics[k] = v;
+    });
 
-        const stateHash = await computeCanonicalSHA256({
-          delta_id: deltaId,
-          inputs,
-          outputs: uniqueOutputs,
-          upstream_hashes: [msComputedState.ms_hash]
-        });
+    const statusBanner = sec.querySelector('[id$="_status_text"]')?.textContent?.trim();
+    const plTelemetry = sec.id === 'panel-phaselock'
+      ? (document.getElementById('pl_output')?.textContent || '').replace(/\s+/g, ' ').trim()
+      : null;
 
-        assemblyLedger.push({
-          delta_id: deltaId,
-          heading,
-          inputs,
-          outputs: uniqueOutputs,
-          coherence: cuc,
-          violations: [...new Set(violations)],
-          passed,
-          upstream_hashes: [msComputedState.ms_hash],
-          state_hash: stateHash
-        });
-      }
+    const violations = [];
+    sec.querySelectorAll('.violation-list li').forEach(li => {
+      const txt = li.textContent.trim();
+      if (txt) violations.push(txt);
+    });
+    if (plTelemetry && plTelemetry.includes('DRIFTING')) {
+      violations.push('Δ19 rotors in DRIFTING regime (r_alpha <= 0.45)');
     }
-  };
 
-  await collectLedgerFrom(document.getElementById('panels-root'));
-  await collectLedgerFrom(document.getElementById('panel-phaselock'));
+    // Parse exact C_K and C_T from panel telemetry so JSON coherence matches DOM 1:1
+    const cucText = sec.querySelector('.cuc-bar')?.textContent || '';
+    const ckMatch = cucText.match(/C_K\s*=\s*([0-9.]+)/);
+    const ctMatch = cucText.match(/C_T\s*=\s*([0-9.]+)/);
+    const cK = ckMatch ? parseFloat(ckMatch[1]) : (violations.length === 0 ? 0.96 : 0.30);
+    const cT = ctMatch ? parseFloat(ctMatch[1]) : (msComputedState.cGlobal ?? 0.95);
+    const cPhi = sec.id === 'panel-phaselock' ? (plLastMetrics.r_alpha ?? 1.0) : 1.0;
+    const cuc = computeUnifiedCUC(cK, cT, cPhi, 0.0);
+    const passed = violations.length === 0 && cuc.C_total >= 0.50;
+
+    const outputs = {
+      status: statusBanner || (plTelemetry ? plLastMetrics.regime : 'EVALUATED'),
+      metrics: sec.id === 'panel-phaselock' ? plLastMetrics : calculatedMetrics
+    };
+
+    const stateHash = await computeCanonicalSHA256({
+      delta_id: deltaId,
+      inputs,
+      outputs,
+      coherence: cuc,
+      upstream_hashes: [msComputedState.ms_hash]
+    });
+
+    assemblyLedger.push({
+      delta_id: deltaId,
+      heading,
+      inputs,
+      outputs,
+      coherence: cuc,
+      violations,
+      passed,
+      upstream_hashes: [msComputedState.ms_hash],
+      state_hash: stateHash
+    });
+  }
 
   const allPassed = (msComputedState.alerts || []).length === 0 && assemblyLedger.every(item => item.passed);
   const minCTotal = assemblyLedger.length
@@ -1331,12 +1344,16 @@ async function copyLumenAuditPayload() {
       engineer,
       audit_date: auditDate,
       units,
-      active_domain: activeTab
+      active_domain: activeTab,
+      print_witness: `Controlled Print Spec: ${partName} (${jobId}) | Spec_Sheet.md v1.0.0-canonical`
     },
     materials_state: {
       preset: msComputedState.presetKey,
       name: msComputedState.name,
       family: msComputedState.family,
+      heat_treatment: htCond,
+      surface_finish: surfCond,
+      fabrication_route: fabRoute,
       E_GPa: msComputedState.E,
       G_GPa: msComputedState.G,
       Sy_MPa: msComputedState.Sy,
@@ -1366,8 +1383,9 @@ async function copyLumenAuditPayload() {
   const finalPayload = [
     `# FOURCE-MD + MS DETERMINISTIC AUDIT PAYLOAD (Spec_Sheet.md v1.0.0)`,
     `- **Job / Project:** ${jobId} | **Part / Rev:** ${partName}`,
+    `- **Material & Process:** ${msComputedState.name} | ${htCond} | ${surfCond} | ${fabRoute}`,
     `- **Prepared By:** ${engineer} | **Date:** ${auditDate} | **${units}**`,
-    `- **Global Verdict:** ${allPassed ? 'PASSED' : 'REVIEW / VETO'} (min C_total = ${minCTotal.toFixed(4)})`,
+    `- **Global Verdict:** ${allPassed ? 'PASSED' : 'REVIEW / VETO'} (min C_total = ${minCTotal.toFixed(6)})`,
     `- **Audit Root SHA-256:** \`${auditRootHash}\``,
     ``,
     '```json',

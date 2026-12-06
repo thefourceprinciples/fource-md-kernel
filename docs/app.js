@@ -1,4 +1,4 @@
-document.getElementById("audit_date").value = new Date().toISOString().split("T");
+document.getElementById("audit_date").value = new Date().toISOString().split("T")[0];
 let UNIT_MODE = "METRIC";
 
 document.querySelectorAll(".metric").forEach(m => {
@@ -6,7 +6,7 @@ document.querySelectorAll(".metric").forEach(m => {
   if (k && k.textContent.includes(",")) {
     const [label, key] = k.textContent.split(",");
     k.textContent = label;
-    v.id = v.id.split("_") + "_" + key;
+    v.id = v.id.split("_")[0] + "_" + key;
   }
 });
 
@@ -63,18 +63,42 @@ function switchTab(id, el) {
   document.getElementById("panel-" + id).classList.add("active");
 }
 
-function quickHash(str) {
+function fallbackQuickHash(str) {
   let h = 2166136261 >>> 0;
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return "Δ-" + (h >>> 0).toString(16).padStart(8, "0");
+  return (h >>> 0).toString(16).padStart(8, "0");
 }
 
-function renderResult(prefix, passed, passMsg, failMsg, cK, cT, violations, raw) {
-  const cTotal = +(cK * cT).toFixed(4), eTotal = +(-Math.log(cTotal + 1e-6)).toFixed(4);
+async function computeDeltaHash(prefix, canonicalPayload) {
+  if (typeof computeCanonicalSHA256 === "function") {
+    return await computeCanonicalSHA256({ prefix, ...canonicalPayload });
+  }
+  if (window.crypto && window.crypto.subtle) {
+    const serialized = JSON.stringify({ prefix, ...canonicalPayload });
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(serialized));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+  return fallbackQuickHash(JSON.stringify({ prefix, ...canonicalPayload }));
+}
+
+async function renderResult(prefix, passed, passMsg, failMsg, cK, cT, violations, rawOrObj) {
+  const cPhi = 1.0;
+  const cCtr = 1.0;
+  const cTotal = +(cK * cT * cPhi * cCtr).toFixed(4);
+  const eTotal = +(-Math.log(cTotal + 1e-6)).toFixed(4);
   const banner = document.getElementById(prefix + "_banner");
   banner.className = "status-banner " + (passed ? "status-pass" : "status-fail");
   document.getElementById(prefix + "_status_text").textContent = passed ? passMsg : failMsg;
-  document.getElementById(prefix + "_hash").textContent = quickHash(raw);
+
+  const payload = typeof rawOrObj === "object" && rawOrObj !== null ? rawOrObj : { raw: String(rawOrObj) };
+  const fullHash = await computeDeltaHash(prefix, { ...payload, passed, violations });
+  const hashEl = document.getElementById(prefix + "_hash");
+  if (hashEl) {
+    hashEl.dataset.sha256 = fullHash;
+    hashEl.title = `Canonical SHA-256: ${fullHash}`;
+    hashEl.textContent = fullHash.length === 64 ? `SHA256:${fullHash.slice(0, 12)}…` : `Δ-${fullHash}`;
+  }
+
   document.getElementById(prefix + "_cuc").innerHTML = `<strong>CUC Telemetry:</strong> C_K = ${cK.toFixed(2)} &bull; C_T = ${cT.toFixed(2)} &bull; <strong>C_total = ${cTotal}</strong> &bull; <strong>Distortion E_total = ${eTotal}</strong>`;
   document.getElementById(prefix + "_violations").innerHTML = violations.map(v => `<li>${v}</li>`).join("");
 }
@@ -106,7 +130,10 @@ function calcPressFit() {
   if (sfSlip < 2.0) v.push(`Torque slip SF ${sfSlip.toFixed(2)} < 2.0 Tier-1 threshold.`);
   if (sfYield < 1.5) v.push(`Hub bore hoop stress yields hub (SF ${sfYield.toFixed(2)} < 1.5).`);
   const ok = v.length === 0;
-  renderResult("pf", ok, "PASS — COHERENT FIT", "FAIL — CONSTRAINT BREACH", ok ? 0.96 : 0.28, 0.97, v, `${d}:${Do}:${deltaD}:${L}:${tReq}`);
+  renderResult("pf", ok, "PASS — COHERENT FIT", "FAIL — CONSTRAINT BREACH", ok ? 0.96 : 0.28, 0.97, v, {
+    delta_id: "Δ18", d_mm: d, Do_mm: Do, delta_d_mm: deltaD, L_mm: L, t_req_Nm: tReq, Sy_MPa: Sy, mu, E_GPa: E / 1e9,
+    p_MPa: pMPa, t_slip_Nm: tSlip, sf_slip: sfSlip, hoop_MPa: hoopMPa, sf_yield: sfYield
+  });
 }
 
 function applyBoltPreset() {
@@ -140,11 +167,15 @@ function calcBolts() {
   if (nSep < 1.5) v.push(`Flange separation margin N_sep = ${nSep.toFixed(2)} < 1.5 minimum.`);
   if (stressPct > 92) v.push(`Peak bolt tension reaches ${stressPct.toFixed(1)}% of proof load (> 92%).`);
   const ok = v.length === 0;
-  renderResult("bt", ok, "PASS — CLAMP LOCKED", "FAIL — JOINT SEPARATION RISK", ok ? 0.97 : 0.25, 0.97, v, `${d}:${Sp}:${Pext}:${kb}:${km}`);
+  renderResult("bt", ok, "PASS — CLAMP LOCKED", "FAIL — JOINT SEPARATION RISK", ok ? 0.97 : 0.25, 0.97, v, {
+    delta_id: "Δ16", d_mm: d, At_mm2: At, Sp_MPa: Sp, Pext_N: Pext, ratio, kb_kN_mm: kb, km_kN_mm: km, K_nut: K,
+    Fi_N: Fi, C_joint: C, stress_pct: stressPct, n_sep: nSep, torque_Nm: torqueNm
+  });
 }
 
 function calcStackup() {
   const unit = UNIT_MODE === "INCH" ? "in" : "mm";
+  const scaleToMm = UNIT_MODE === "INCH" ? 25.4 : 1;
   const t = ["st_t1", "st_t2", "st_t3", "st_t4"].map(id => Math.abs(+document.getElementById(id).value || 0));
   const nom = +document.getElementById("st_nom").value || 0;
   const minReq = +document.getElementById("st_min").value || 0;
@@ -161,7 +192,10 @@ function calcStackup() {
   if (rssGap < minReq) v.push(`Statistical 3σ min gap (${rssGap.toFixed(4)} ${unit}) violates required ${minReq.toFixed(4)} ${unit}.`);
   if (wcGap < 0) v.push(`Worst-case stack predicts ${Math.abs(wcGap).toFixed(4)} ${unit} interference at extreme limits.`);
   const ok = rssGap >= minReq;
-  renderResult("st", ok, "PASS — STACK FEASIBLE", "FAIL — INTERFERENCE RISK", ok ? 0.96 : 0.30, 0.97, v, `${t.join(",")}:${nom}:${minReq}`);
+  renderResult("st", ok, "PASS — STACK FEASIBLE", "FAIL — INTERFERENCE RISK", ok ? 0.96 : 0.30, 0.97, v, {
+    delta_id: "Δ04", t_mm: t.map(x => x * scaleToMm), nom_mm: nom * scaleToMm, min_req_mm: minReq * scaleToMm,
+    wc_mm: wc * scaleToMm, rss_mm: rss * scaleToMm, wc_gap_mm: wcGap * scaleToMm, rss_gap_mm: rssGap * scaleToMm
+  });
 }
 
 function calcShaft() {
@@ -175,9 +209,12 @@ function calcShaft() {
   const N = +document.getElementById("sh_nsf").value || 2.0;
   const sLim = +document.getElementById("sh_slim").value || 0.001;
 
+  const activeEGPa = (typeof msComputedState !== "undefined" && msComputedState.E) ? msComputedState.E : 207;
+  const E = activeEGPa * 1e9;
+
   const dMinM = Math.cbrt((16 * N / Math.PI) * (((4.0 * Ma) / Se) + ((Math.sqrt(3) * 1.6 * Tm) / Sut)));
   const dMinMm = dMinM * 1000;
-  const E = 207e9, I = Math.PI * Math.pow(dMinM, 4) / 64;
+  const I = Math.PI * Math.pow(dMinM, 4) / 64;
   const slope = (Frad * span * span) / (16 * E * I);
   const deflMm = ((Frad * Math.pow(span, 3)) / (48 * E * I)) * 1000;
   const dStiffMm = Math.pow((64 * ((Frad * span * span) / (16 * E * sLim))) / Math.PI, 0.25) * 1000;
@@ -191,7 +228,10 @@ function calcShaft() {
   const v = [];
   if (slope >= sLim) v.push(`Bearing slope ${slope.toFixed(5)} rad exceeds ${sLim} rad limit.`);
   const ok = v.length === 0;
-  renderResult("sh", ok, "PASS — WAVEGUIDE RIGID", "FAIL — EXCESSIVE BEARING SLOPE", ok ? 0.96 : 0.30, 0.96, v, `${Ma}:${Tm}:${span}:${Frad}:${sLim}`);
+  renderResult("sh", ok, "PASS — WAVEGUIDE RIGID", "FAIL — EXCESSIVE BEARING SLOPE", ok ? 0.96 : 0.30, 0.96, v, {
+    delta_id: "Δ07", Ma_Nm: Ma, Tm_Nm: Tm, span_m: span, Frad_N: Frad, Se_MPa: Se / 1e6, Sut_MPa: Sut / 1e6,
+    N_sf: N, slope_lim_rad: sLim, E_GPa: activeEGPa, d_min_mm: dMinMm, slope_rad: slope, defl_mm: deflMm, d_best_mm: dBestMm
+  });
 }
 
 applyBoltPreset();

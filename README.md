@@ -1,5 +1,11 @@
 # fource-md-kernel
 
+## Live Demo & What This Does
+
+* **Live Browser Workbench (No Install Required):** [https://thefourceprinciples.github.io/fource-md-kernel/]
+* **What It Does:** A zero-dependency mechanical design and materials verification calculator built for real shop-floor and engineering workflows. Select an alloy or composite preset (20 material families), apply heat-treat or surface-finish derating, check shaft fatigue, bearing slope, press fits, bolted joints, welds, and tolerance stack-ups across 19 mechanical chapters, and export a **Shop-Floor BOM CSV**, **PDF Verification Report**, or **SHA-256 Audit Payload** ready for [https://thefourceprinciples.github.io/Lumen/].
+* **Shop-Floor & Aerospace Examples:** [examples/](examples/)
+
 **Deterministic Verification DAG, Materials Science Kernel (`CIF-MS-000`), and Coherence-Under-Constraint (`CUC`) Suite for Modern Machine Design (`CIF-MD-000`)**
 
 `fource-md-kernel` unifies two foundational engineering disciplines into a single deterministic, zero-regression verification suite powered by **Fource Algebra (PFA, CS, and COA)** and **LGC-002 Multiplicative Survival**:

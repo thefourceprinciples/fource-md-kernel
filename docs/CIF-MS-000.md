@@ -556,3 +556,28 @@
   - **Inputs:** Smart / Active Material Preset (`Nitinol NiTi SMA`, `Terfenol-D Magnetostrictive`, `MR Damping Fluid`, `YBCO High-Tc Superconductor`), Stimulus Level (`Thermal ΔT > A_f`, `Magnetic Field B [Tesla]`, `Cryo T < T_c`), Actuator Wire/Rod Diameter ($d_{\text{act}}$ mm).
   - **Equations:** SMA Recovery Actuation Force $F_{\text{SMA}} = \sigma_{\text{rec}} \cdot \frac{\pi d_{\text{act}}^2}{4}$ (with $\Delta L = \varepsilon_{\text{rec}} \cdot L_0$); MR Fluid Tunable Yield Stress $\tau_{\text{MR}}(B) = \tau_0 + k_B B^{1.75}$; Superconducting Critical Temp Gate (`ZERO-DISSIPATION LOCK` when $T_{\text{op}} < T_c$).
   - **Target Panels:** `Master Orchestrator` (`Smart Actuator & Phase-Switch Solver`) $\rightarrow$ `Δ13–15 Actuators` (SMA/magnetostrictive stroke & force output) & `Δ19 Phase-Lock` (variable MR damping $\nu$ & superconducting $\nu \to 0$ mode).
+
+---
+
+---
+
+## Foundational Law Set: The 7 Derived Fource / CUC Engineering Principles
+
+Synthesized from the **Compose ($\otimes$) $\rightarrow$ Constrain ($\Pi_K$) $\rightarrow$ Stabilize ($R$)** pipeline, the **Fource Evolution–Dissipation PDE** ($\mathbf{x}_{t+1} = \mathcal{P}_{\mathcal{C}}(\mathbf{x}_t + \Delta t[\mathcal{F}(\mathbf{x}_t) - \nu \mathcal{L}(\mathbf{x}_t)])$), **LGC-002 Multiplicative Survival**, and **Apophatic Subtraction**, these seven first-principles design laws govern all 20 chapters of `CIF-MS-000` and `CIF-MD-000`:
+
+| # | Derived Design Principle | Mathematical Formulation | Unified Physical Scope Across `MS-01`–`MS-20` | Kernel Enforcement Gate |
+| :--- | :--- | :--- | :--- | :--- |
+| **1** | **The Weakest-Lens Veto Law (Multiplicative Survival)** | $C_F = \prod_{k=1}^{8} C_k$ | High mechanical strength ($S_y$) cannot compensate for fatal corrosion, radiation embrittlement, or thermal creep. Any single lens approaching $0$ vetoes global viability. | **`MS-16` Global Survival Gate** (prunes candidates with high Ashby merit if $C_{\text{env}} \to 0$ or $T_h \ge 0.4$). |
+| **2** | **Intentional Pre-Stress Shielding (Biasing the Attractor)** | $\mathcal{C}_{\text{shifted}} = \mathcal{C}_0 - \sigma_{\text{pre}}$ | Unifies shot-peened steel (`MS-03 3.6`), thermally tempered glass (`MS-10 10.7`), and prestressed concrete (`MS-12 12.9`): injecting permanent compressive preload shifts tensile load cycles deeper into the safe elastic basin. | **`MS-03` / `MS-10` / `MS-12` Pre-Stress Bias** in `Δ07 Shafts` and `Δ16 Bolts`. |
+| **3** | **Dissipation-Rate Bifurcation Control** | $\nu = \left|\frac{dT}{dt}\right| \gtrless \nu_{\text{crit}}$ | Cooling or forcing rate steers a material between equilibrium relaxation (pearlite, annealed, crystalline) and metastable high-strain trapping (martensite, vitreous glass, LPBF additive cells). | **`MS-07` & `MS-19` Kinetic Steering Gate** (links quench/print rate to hardness vs. ductility). |
+| **4** | **Slew-Rate Gate & Brittle Cliff Protection** | $\mathcal{P}_{\mathcal{C}}(\dot{\varepsilon}) \le \dot{\varepsilon}_{\max}$ | Materials lacking plastic dislocation slew capacity (ceramics, BCC steels below $T_{\text{DBTT}}$, irradiated lattices) fracture under rapid thermal or mechanical impulses even when static safety factors pass. | **`MS-02 2.10` / `MS-04 4.7` / `MS-17` Shock & DBTT Gate**. |
+| **5** | **Apophatic Boundary Isolation (Noise-Floor Subtraction)** | $R(t) = O(t) - N_o(t)$ | Valid measurement and durable assemblies require severing parasitic boundary loops—anvil compliance (`MS-02 2.7`), stray galvanic return paths (`MS-05 5.9`), and unsealed crevices (`MS-05 5.6`). | **`MS-05` Galvanic Circuit Breaker** (`x ⊗ y = 0` via dielectric bushings/coatings). |
+| **6** | **Non-Associative Process Ordering** | $(A \star_K B) \star_K C \neq A \star_K (B \star_K C)$ | Manufacturing sequence is non-commutative: fusion welding *after* quenching/cold-working erases base strength in the HAZ (`MS-09 9.5`), whereas heat treating *after* welding restores uniform coherence. | **`MS-09` Process-Sequence Penalty** (flags `Weld After Q&T` HAZ softening). |
+| **7** | **Symmetry-Protected Lossless Channels** | $\nu \to 0 \;\big|\; T < T_c \;\lor\; \text{Topo-Protected}$ | Quantum superconductors (`YBCO`, `MS-15.1`), topological edge states (`MS-20.5`), and altermagnets (`MS-15.7`) suppress dissipative backscattering via symmetry protection. | **`MS-20` Zero-Dissipation Mode** in `Δ19 Phase-Lock`. |
+
+---
+
+### Modern Physics & Materials Frontiers Integrated Into `CIF-MS-000`
+* **Altermagnetism (`MS-15.7` Extension):** Third fundamental collinear magnetic phase (e.g., $\text{RuO}_2, \text{MnTe}, \text{CrSb}$) combining **zero net stray magnetization** (antiferromagnetic compensation) with **strong spin-polarized band splitting** (ferromagnetic transport), enabling crosstalk-free high-speed spintronic sensors and actuators.
+* **2D Twisted Moiré & Magic-Angle Flat Bands (`MS-20.5` & `HTE` $\mathbb{S}^1$ Bridge):** Geometric interlayer rotation ($\theta \approx 1.1^\circ$) tunes electronic bandwidth and triggers correlated insulator-to-superconductor transitions purely via angular phase geometry without altering stoichiometry.
+* **Non-Hermitian Physics & Exceptional Points (`MS-20.3` & `Δ19` Bridge):** Asymmetric gain/loss and non-reciprocal phase-lag coupling ($\alpha_{ij} \neq 0$) steer coupled mechanical/acoustic resonators near Exceptional Points (EPs) for ultra-high-sensitivity witness detection and directional wave isolation.

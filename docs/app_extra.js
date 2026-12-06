@@ -24,7 +24,12 @@ function calcWelds() {
   document.getElementById("wl_sf").textContent = `${sf.toFixed(2)}×`;
 
   const v = sf < 1.5 ? [`AWS throat shear SF ${sf.toFixed(2)} < 1.5 minimum.`] : [];
-  renderResult("wl", v.length === 0, "PASS — WELD THROAT SAFE", "FAIL — WELD OVERSTRESS", v.length === 0 ? 0.96 : 0.25, 0.97, v, `${F}:${L}:${h}:${Sut}`);
+  if (typeof msComputedState !== "undefined" && Array.isArray(msComputedState.alerts)) {
+    msComputedState.alerts.filter(a => a.includes("HAZ")).forEach(a => v.push(a));
+  }
+  renderResult("wl", v.length === 0, "PASS — WELD THROAT SAFE", "FAIL — WELD OVERSTRESS", v.length === 0 ? 0.96 : 0.25, 0.97, v, {
+    delta_id: "Δ17", F_N: F, L_mm: L, leg_mm: h, Sut_MPa: Sut, te_mm: te, tau_MPa: tau, allow_MPa: allow, sf
+  });
 }
 
 function calcFoundations() {
@@ -52,7 +57,9 @@ function calcFoundations() {
   document.getElementById("fd_m2").textContent = m2.toFixed(2);
 
   const v = beta < 3.5 ? [`Reliability index β = ${beta.toFixed(2)} < 3.5 target.`] : [];
-  renderResult("fd", v.length === 0, "PASS — RELIABILITY LOCKED", "FAIL — LOW RELIABILITY β", v.length === 0 ? 0.97 : 0.30, 0.98, v, `${beta}:${Sut}:${d}`);
+  renderResult("fd", v.length === 0, "PASS — RELIABILITY LOCKED", "FAIL — LOW RELIABILITY β", v.length === 0 ? 0.97 : 0.30, 0.98, v, {
+    delta_id: "Δ01-03", beta, Sut_MPa: Sut, d_mm: d, rho_kg_m3: rho, E_GPa: E, ka, pf, Se_MPa: Se, m1, m2
+  });
 }
 
 function calcStress() {
@@ -63,10 +70,13 @@ function calcStress() {
   const I = (+document.getElementById("sr_i").value || 1000) * 1e-12;
   const Le = (+document.getElementById("sr_le").value || 500) / 1000;
 
+  const activeEGPa = (typeof msComputedState !== "undefined" && msComputedState.E) ? msComputedState.E : 207;
+  const E = activeEGPa * 1e9;
+
   const avg = 0.5 * (sx + sy), rad = Math.sqrt(Math.pow(0.5 * (sx - sy), 2) + txy * txy);
   const s1 = avg + rad, s2 = avg - rad;
   const vm = Math.sqrt(s1 * s1 - s1 * s2 + s2 * s2);
-  const pCr = (Math.PI * Math.PI * 207e9 * I) / (Le * Le);
+  const pCr = (Math.PI * Math.PI * E * I) / (Le * Le);
   const sfb = pCr / Math.max(P, 0.01);
 
   document.getElementById("sr_s1").textContent = `${s1.toFixed(1)} MPa`;
@@ -75,7 +85,13 @@ function calcStress() {
   document.getElementById("sr_sfb").textContent = `${sfb.toFixed(2)}×`;
 
   const v = sfb < 2.0 ? [`Euler buckling SF ${sfb.toFixed(2)} < 2.0 critical limit.`] : [];
-  renderResult("sr", v.length === 0, "PASS — BUCKLING SAFE", "FAIL — BUCKLING INSTABILITY", v.length === 0 ? 0.96 : 0.25, 0.96, v, `${sx}:${sy}:${P}:${Le}`);
+  if (typeof msComputedState !== "undefined" && msComputedState.Sy && vm > msComputedState.Sy) {
+    v.push(`Von Mises stress ${vm.toFixed(1)} MPa exceeds active material yield Sy (${msComputedState.Sy} MPa).`);
+  }
+  renderResult("sr", v.length === 0, "PASS — BUCKLING & YIELD SAFE", "FAIL — BUCKLING / YIELD BREACH", v.length === 0 ? 0.96 : 0.25, 0.96, v, {
+    delta_id: "Δ05-06", sx_MPa: sx, sy_MPa: sy, txy_MPa: txy, P_N: P, I_m4: I, Le_m: Le, E_GPa: activeEGPa,
+    s1_MPa: s1, vm_MPa: vm, pCr_N: pCr, sfb
+  });
 }
 function calcBearings() {
   const C = +document.getElementById("br_c").value || 1;
@@ -101,7 +117,10 @@ function calcBearings() {
   const v = [];
   if (L10h < 20000) v.push(`Rolling bearing L10h (${Math.round(L10h).toLocaleString()} hrs) < 20,000 hr target.`);
   if (S < 0.05) v.push(`Journal Sommerfeld S (${S.toFixed(4)}) < 0.05 hydrodynamic film limit.`);
-  renderResult("br", v.length === 0, "PASS — FILM & LIFE COHERENT", "FAIL — BEARING WEAR RISK", v.length === 0 ? 0.95 : 0.30, 0.97, v, `${C}:${Fr}:${Fa}:${rpm}`);
+  renderResult("br", v.length === 0, "PASS — FILM & LIFE COHERENT", "FAIL — BEARING WEAR RISK", v.length === 0 ? 0.95 : 0.30, 0.97, v, {
+    delta_id: "Δ08-09", C_kN: C, Fr_kN: Fr, Fa_kN: Fa, rpm, D_mm: D, mu_mPas: mu,
+    Peq_kN: Peq, L10h_hr: L10h, Sommerfeld_S: S, Pproj_MPa: Pproj / 1e6
+  });
 }
 
 function calcGears() {
@@ -127,7 +146,10 @@ function calcGears() {
   const v = [];
   if (Zp < 18) v.push(`Pinion teeth Z_p = ${Zp} < 18 involute undercutting limit.`);
   if (V > 30) v.push(`Pitch velocity ${V.toFixed(1)} m/s exceeds 30 m/s standard drive ceiling.`);
-  renderResult("gr", v.length === 0, "PASS — MESH COHERENT", "FAIL — MESH / SPEED VIOLATION", v.length === 0 ? 0.95 : 0.30, 0.96, v, `${kW}:${rpm}:${Zp}:${psi}`);
+  renderResult("gr", v.length === 0, "PASS — MESH COHERENT", "FAIL — MESH / SPEED VIOLATION", v.length === 0 ? 0.95 : 0.30, 0.96, v, {
+    delta_id: "Δ10-12", kW, rpm, mn_mm: mn, Zp, psi_rad: psi, Zs,
+    Wt_N: Wt, Wr_N: Wr, Wa_N: Wa, V_m_s: V, ripple_pct: ripple
+  });
 }
 
 function calcActuators() {
@@ -157,7 +179,10 @@ function calcActuators() {
   const v = [];
   if (C < 4 || C > 12) v.push(`Spring index C = ${C.toFixed(1)} outside 4 ≤ C ≤ 12 standard bounds.`);
   if (!lock) v.push(`Acme screw lead ${lead} mm is not self-locking (requires brake).`);
-  renderResult("ac", v.length === 0, "PASS — ACTUATOR COHERENT", "FAIL — SPRING/SCREW BOUND", v.length === 0 ? 0.95 : 0.30, 0.96, v, `${Fa}:${d}:${D}:${lead}`);
+  renderResult("ac", v.length === 0, "PASS — ACTUATOR COHERENT", "FAIL — SPRING/SCREW BOUND", v.length === 0 ? 0.95 : 0.30, 0.96, v, {
+    delta_id: "Δ13-15", Ro_m: Ro, Ri_m: Ri, Fa_N: Fa, wire_d_mm: d, coil_D_mm: D, Fspr_N: Fspr, Fscr_N: Fscr, lead_mm: lead,
+    tBrk_Nm: tBrk, tauSpr_MPa: tauSpr, spring_C: C, Wahl_Kw: Kw, tScr_Nm: tScr, self_locking: lock
+  });
 }
 
 calcWelds(); calcFoundations(); calcStress(); calcBearings(); calcGears(); calcActuators();

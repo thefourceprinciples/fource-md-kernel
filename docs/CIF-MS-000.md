@@ -441,8 +441,6 @@
 
 ---
 
-## Part IV: Fource Coherence Extensions (`MS-16+` — Modern & Extreme Regimes)
-
 #### Chapter 16: Multi-Objective Materials Selection & LGC-002 Ranking (`MS-16` — Fource Extension Verified)
 
 * **16.1 Function, Constraints, Objectives, and Free Variables** — Translating physical component requirements (e.g., light stiff tie-rod, minimum-mass torsion shaft, high-temperature pressure vessel) into mathematical screening filters and optimization objectives.

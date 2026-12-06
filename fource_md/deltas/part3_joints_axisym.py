@@ -35,7 +35,7 @@ def delta_14_helical_spring(
     d_mm: float = 4.0,
     D_mm: float = 32.0,
     Na: float = 10.0,
-    F_max_N: float = 450.0,
+    F_max_N: float = 350.0,
     L0_mm: float = 85.0,
     alpha_end: float = 0.5,
     Ssy_MPa: float = 650.0,
@@ -119,8 +119,6 @@ def delta_16_bolted_joint(
         C_T=0.97,
         violations=violations,
     )
-
-
 def delta_17_welds_adhesives(
     F_N: float = 25000.0,
     weld_len_mm: float = 200.0,

@@ -166,7 +166,7 @@
     <div><label>Audit Date</label><input type="text" id="audit_date" /></div>
   </div>
 
-  <!-- MASTER ORCHESTRATOR BAR (Extensions 1–4 + CIF-MS-000 Live Sync) -->
+  <!-- MASTER ORCHESTRATOR BAR (Extensions 1–5 + CIF-MS-000 Live Sync) -->
   <div id="fource-orchestrator-bar" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;justify-content:space-between;background:rgba(15,23,42,0.78);border:1px solid rgba(56,189,248,0.3);border-radius:8px;padding:0.6rem 0.85rem;margin-bottom:0.65rem;">
     <div style="display:flex;flex-wrap:wrap;gap:0.45rem;align-items:center;">
       <input type="file" id="hte-json-upload" accept=".json,application/json" style="display:none" onchange="importHTECompoundJSON(event)" />
@@ -269,7 +269,6 @@
             </div>
           </div>
         </div>
-
         <!-- BOX 3: MS-05 Corrosion/Galvanic, MS-09 Fabrication, MS-14 Grain/Moisture -->
         <div class="ms-box">
           <h4>Part III: Galvanic, Fabrication &amp; Orthotropy (MS-05/09/14)</h4>
@@ -350,6 +349,7 @@
       <div id="ms-law-badges" class="ms-badge-row"></div>
     </div>
   </div>
+
   <div class="tabs">
     <div class="tab active" onclick="openMdTab('pressfit', this)">Δ18 Press Fits</div>
     <div class="tab" onclick="openMdTab('bolts', this)">Δ16 Bolts</div>
@@ -363,8 +363,8 @@
     <div class="tab" onclick="openMdTab('actuators', this)">Δ13–15 Brakes/Springs/Screws</div>
     <div class="tab" onclick="openPhaseLockTab(this)">Δ19 Phase-Lock &amp; LGC</div>
   </div>
-
   <div id="panels-root"></div>
+
   <!-- Δ19 SAKAGUCHI-KURAMOTO PHASE-LOCK & Δ07 SHAFT BRIDGE -->
   <section id="panel-phaselock" class="panel">
     <div class="pl-grid">
@@ -381,6 +381,10 @@
         <div class="pl-row">
           <div><label>Coupled Rotors (N)</label><input type="number" id="pl_N" value="6" step="1" min="3" max="24" /></div>
           <div><label>Speed Detuning (γ)</label><input type="number" id="pl_gamma" value="0.45" step="0.05" min="0" max="3" /></div>
+        </div>
+        <div class="pl-row">
+          <div><label>PRNG Seed (Blank = Stochastic)</label><input type="number" id="pl_seed" value="42" step="1" placeholder="42" /></div>
+          <div><label>Critical Coupling (K_crit)</label><input type="number" id="pl_kcrit" value="1.20" step="0.05" min="0.1" max="10" /></div>
         </div>
         <div class="pl-btns">
           <button onclick="syncFromDelta07Shafts()">Sync From Δ07 Shafts</button>
@@ -412,8 +416,51 @@
 <script src="app_extra.js"></script>
 <script>
 /* ============================================================================
-   CIF-MS-000 + CIF-MD-000 UNIFIED KERNEL ENGINE (CHAPTERS 01–20 + 7 LAWS)
+   CIF-MS-000 + CIF-MD-000 UNIFIED KERNEL ENGINE (SPEC_SHEET.MD V1.0.0-CANONICAL)
    ============================================================================ */
+
+/* SPEC_SHEET.MD SECTION 6.1: CANONICAL JSON & 64-CHAR WEB CRYPTO SHA-256 */
+function normalizeForHash(obj) {
+  if (typeof obj === 'number' && Number.isFinite(obj)) {
+    return Math.round(obj * 1e6) / 1e6;
+  }
+  if (Array.isArray(obj)) {
+    return obj.map(normalizeForHash);
+  }
+  if (obj !== null && typeof obj === 'object') {
+    const sorted = {};
+    Object.keys(obj).sort().forEach(k => {
+      sorted[String(k)] = normalizeForHash(obj[k]);
+    });
+    return sorted;
+  }
+  return obj;
+}
+
+function canonicalJSONStringify(payload) {
+  return JSON.stringify(normalizeForHash(payload));
+}
+
+async function computeCanonicalSHA256(payload) {
+  const canonical = canonicalJSONStringify(payload);
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/* SPEC_SHEET.MD SECTION 5.1: FOUR-FACTOR CUC & DISTORTION SCORER */
+function computeUnifiedCUC(cK, cT, cPhi = 1.0, ctrDensity = 0.0, gamma = 2.0) {
+  const cCtr = Math.exp(-gamma * Math.max(0, ctrDensity));
+  const cTotal = Math.max(0, Math.min(1, cK * cT * cPhi * cCtr));
+  const eDistortion = -Math.log(cTotal + 1e-6);
+  return {
+    C_K: +(cK).toFixed(6),
+    C_T: +(cT).toFixed(6),
+    C_phi: +(cPhi).toFixed(6),
+    C_ctr: +(cCtr).toFixed(6),
+    C_total: +(cTotal).toFixed(6),
+    E_distortion: +(eDistortion).toFixed(6)
+  };
+}
 
 const MS_PRESET_DB = {
   "1045_STEEL":    { name: "AISI 1045 Carbon Steel", family: "METAL_BCC", E: 205, G: 80, Sy: 310, Sut: 565, rho: 7.85, Tm: 1510, cte: 11.5, nu: 0.29, knee: true,  dbtt: -15, Kic: 55, Tc_mag: 770 },
@@ -465,7 +512,7 @@ function openPhaseLockTab(el) {
   if (root) root.style.display = 'none';
   if (pl) pl.style.display = 'block';
 }
-function evaluateMaterialCandidate(presetKey, opts = {}) {
+async function evaluateMaterialCandidate(presetKey, opts = {}) {
   const p = MS_PRESET_DB[presetKey] || MS_PRESET_DB["1045_STEEL"];
   const mult = opts.mult ?? parseFloat(document.getElementById('ms02-condition')?.value || '1.0');
   const tempC = opts.tempC ?? parseFloat(document.getElementById('ms02-temp')?.value || '25');
@@ -509,7 +556,7 @@ function evaluateMaterialCandidate(presetKey, opts = {}) {
   }
 
   // MS-07 (7.2 & 7.12): Diffusion Case Depth & Tempering Dissipation (Law 3)
-  const diffCoeff = 2.0e-5 * Math.exp(-140000 / (8.314 * (920 + 273.15))); // m^2/s at 920C carburizing
+  const diffCoeff = 2.0e-5 * Math.exp(-140000 / (8.314 * (920 + 273.15)));
   const caseDepthMm = +(2 * Math.sqrt(diffCoeff * caseHr * 3600) * 1000).toFixed(2);
   if (mult >= 1.8 && p.family.startsWith('METAL')) {
     const temperFactor = 1 - 0.35 * ((temperC - 150) / 500);
@@ -562,7 +609,7 @@ function evaluateMaterialCandidate(presetKey, opts = {}) {
   else if (fab === 'WELDED_HAZ') {
     fabFatigueMult = 0.70;
     if (mult > 1.1) {
-      effSy /= mult; // HAZ erases prior Q&T / Cold-Work!
+      effSy /= mult;
       alerts.push('LAW 6 / MS-09 HAZ SOFTENING: Weld after Q&T erased heat-treat gain');
       activeLaws.push('Law 6: Non-Associative Process Penalty');
     }
@@ -620,7 +667,7 @@ function evaluateMaterialCandidate(presetKey, opts = {}) {
   }
 
   // MS-03 (3.3 / 3.4): Endurance Limit Se & Marin Surface Factor
-  const SePrime = 0.50 * effSut;
+  const SePrime = Math.min(0.50 * effSut, 1400);
   const Se = +(ka * fabFatigueMult * SePrime).toFixed(1);
   const cFatigue = p.knee ? 1.0 : 0.72;
 
@@ -652,14 +699,30 @@ function evaluateMaterialCandidate(presetKey, opts = {}) {
   const cGlobal = +(normMerit * cThermal * cEnv * cFatigue).toFixed(4);
   if (cGlobal < 0.25) activeLaws.push('Law 1: Weakest-Lens Veto Warning');
 
+  const roundedE = +effE.toFixed(2);
+  const roundedG = +effG.toFixed(2);
+  const roundedSy = +effSy.toFixed(1);
+  const roundedSut = +effSut.toFixed(1);
+
+  const msHash = await computeCanonicalSHA256({
+    preset: presetKey,
+    E_GPa: roundedE,
+    G_GPa: roundedG,
+    Sy_MPa: roundedSy,
+    Sut_MPa: roundedSut,
+    Se_MPa: Se,
+    C_F: cGlobal,
+    alerts: [...alerts]
+  });
+
   return {
     presetKey,
     name: p.name,
     family: p.family,
-    E: +effE.toFixed(2),
-    G: +effG.toFixed(2),
-    Sy: +effSy.toFixed(1),
-    Sut: +effSut.toFixed(1),
+    E: roundedE,
+    G: roundedG,
+    Sy: roundedSy,
+    Sut: roundedSut,
     Se,
     Th: +Th.toFixed(3),
     caseDepthMm,
@@ -670,12 +733,13 @@ function evaluateMaterialCandidate(presetKey, opts = {}) {
     mrYieldKPa,
     zeroDissipation,
     alerts,
-    activeLaws: [...new Set(activeLaws)]
+    activeLaws: [...new Set(activeLaws)],
+    ms_hash: msHash
   };
 }
-function computeMSKernelState() {
+async function computeMSKernelState() {
   const presetKey = document.getElementById('ms-preset')?.value || '1045_STEEL';
-  const st = evaluateMaterialCandidate(presetKey);
+  const st = await evaluateMaterialCandidate(presetKey);
   msComputedState = st;
 
   const tel = document.getElementById('ms-live-telemetry');
@@ -684,7 +748,7 @@ function computeMSKernelState() {
     tel.textContent =
       `[${st.name}] E = ${st.E} GPa | Sy = ${st.Sy} MPa | Sut = ${st.Sut} MPa | Endurance Se = ${st.Se} MPa\n` +
       `Thermal Th = ${st.Th} | Carburized Case = ${st.caseDepthMm} mm | Galvanic C_env = ${st.cEnv} | MR Damper τ(B) = ${st.mrYieldKPa} kPa\n` +
-      `MS-16 Ashby Merit M = ${st.ashbyM} | Law 1 Global Survival C_F = ${st.cGlobal}\n` +
+      `MS-16 Ashby Merit M = ${st.ashbyM} | Law 1 Global Survival C_F = ${st.cGlobal} | SHA-256: ${st.ms_hash.slice(0, 16)}…\n` +
       alertLine;
     tel.style.color = st.alerts.length ? '#fbbf24' : '#34d399';
   }
@@ -696,15 +760,16 @@ function computeMSKernelState() {
       : `<span class="ms-pill">&#10003; Baseline Elastic Equilibrium Basin Active</span>`;
   }
 
-  // If Law 7 Zero-Dissipation (Superconducting) is active, optionally zero out Δ19 pinning damping
   if (st.zeroDissipation && document.getElementById('pl_nu')) {
     document.getElementById('pl_nu').value = '0.00';
   }
+  return st;
 }
 
 /* EXTENSION 5: MS-16 Multi-Objective Ashby + LGC-002 Auto-Select Solver */
-function runAshbyLGCAutoSelect() {
-  const ranked = Object.keys(MS_PRESET_DB).map(key => evaluateMaterialCandidate(key));
+async function runAshbyLGCAutoSelect() {
+  const keys = Object.keys(MS_PRESET_DB);
+  const ranked = await Promise.all(keys.map(key => evaluateMaterialCandidate(key)));
   ranked.sort((a, b) => b.cGlobal - a.cGlobal);
   const winner = ranked[0];
   const runnerUp = ranked[1];
@@ -712,8 +777,8 @@ function runAshbyLGCAutoSelect() {
   const sel = document.getElementById('ms-preset');
   if (sel && winner) {
     sel.value = winner.presetKey;
-    computeMSKernelState();
-    runMasterAssemblyChain();
+    await computeMSKernelState();
+    await runMasterAssemblyChain();
   }
 
   const stEl = document.getElementById('orchestrator-status');
@@ -722,18 +787,39 @@ function runAshbyLGCAutoSelect() {
     stEl.textContent = `MS-16 Auto-Select Winner: ${winner.name} (C_F=${winner.cGlobal}, M=${winner.ashbyM}) | #2: ${runnerUp.name} (${runnerUp.cGlobal})`;
   }
 }
+
+/* DETERMINISTIC PRNG FOR Δ19 CROSS-PLATFORM PARITY (MULBERRY32) */
+function createSeededPRNG(seedInput) {
+  const parsed = parseInt(seedInput, 10);
+  if (Number.isNaN(parsed)) {
+    return () => Math.random();
+  }
+  let a = parsed >>> 0;
+  return function() {
+    a |= 0;
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 /* Δ19 Sakaguchi–Kuramoto + Δ07 Shafts Bridge + LGC-002 Engine */
 let plThetas = [];
 let plOmegas = [];
 let plLastMetrics = {};
 let plShaftCarrierOmega = 0;
 
+function isImperialUnits() {
+  const txt = (document.getElementById('unit_btn')?.textContent || '').toUpperCase();
+  return txt.includes('INCH') || txt.includes('IMPERIAL');
+}
+
 function syncFromDelta07Shafts() {
   const statusEl = document.getElementById('pl_shaft_bridge_status');
   const root = document.getElementById('panels-root');
   let rpm = null, torque = null, diameter = null, length = null;
 
-    if (root) {
+  if (root) {
     const shaftScope = root.querySelector('[id*="shaft"]') || root;
     shaftScope.querySelectorAll('input').forEach(inp => {
       const val = parseFloat(inp.value);
@@ -758,16 +844,20 @@ function syncFromDelta07Shafts() {
   const effDiam = (diameter !== null && diameter > 0) ? diameter : 40;
   const effLen = (length !== null && length > 0) ? length : 500;
 
-  const isImperial = (document.getElementById('unit_btn')?.textContent || '').includes('IMPERIAL');
+  const isImperial = isImperialUnits();
   const activeG_GPa = msComputedState.G || 79.3;
-  const G = isImperial ? activeG_GPa * 145038 : activeG_GPa * 1000;
-  const T_scaled = isImperial ? effTorque * 12 : effTorque * 1000;
-  const J = (Math.PI * Math.pow(effDiam, 4)) / 32;
-  const twistRad = (T_scaled * effLen) / (J * G);
+  // Convert inputs to canonical SI (mm, N·mm, MPa) per Spec_Sheet.md Section 2
+  const diamMm = isImperial ? effDiam * 25.4 : effDiam;
+  const lenMm = isImperial ? effLen * 25.4 : effLen;
+  const torqueNmm = isImperial ? effTorque * 112.984829 : effTorque * 1000.0;
+  const G_MPa = activeG_GPa * 1000.0;
+
+  const J_mm4 = (Math.PI * Math.pow(diamMm, 4)) / 32.0;
+  const twistRad = (torqueNmm * lenMm) / (J_mm4 * G_MPa);
   const twistDeg = Math.min(85, Math.max(0, (twistRad * 180) / Math.PI));
 
   plShaftCarrierOmega = (effRpm / 600) * 0.4;
-  const normalizedK = Math.min(8.0, Math.max(1.2, (J * G) / (effLen * 1e5)));
+  const normalizedK = Math.min(8.0, Math.max(1.2, (J_mm4 * G_MPa) / (lenMm * 1e5)));
 
   document.getElementById('pl_alpha').value = twistDeg.toFixed(1);
   document.getElementById('pl_K').value = normalizedK.toFixed(2);
@@ -776,25 +866,28 @@ function syncFromDelta07Shafts() {
   if (statusEl) {
     statusEl.textContent = usedFallback
       ? `Bridge (Baseline + MS G=${activeG_GPa} GPa): 1200 RPM | 150 N·m -> α = ${twistDeg.toFixed(1)}°, K = ${normalizedK.toFixed(2)}`
-      : `Bridge Synced Δ07 + MS-08 (G=${activeG_GPa} GPa): Speed=${effRpm} | Torque=${effTorque} | D=${effDiam} | L=${effLen} -> α = ${twistDeg.toFixed(1)}°, K = ${normalizedK.toFixed(2)}`;
+      : `Bridge Synced Δ07 + MS-08 (G=${activeG_GPa} GPa, SI D=${diamMm.toFixed(1)}mm): Speed=${effRpm} -> α = ${twistDeg.toFixed(1)}°, K = ${normalizedK.toFixed(2)}`;
   }
 }
 
 function resetPhaseLock() {
   const N = Math.max(3, Math.min(24, parseInt(document.getElementById('pl_N')?.value || '6', 10)));
   const gamma = parseFloat(document.getElementById('pl_gamma')?.value || '0.45');
-  plThetas = Array.from({ length: N }, (_, i) => (2 * Math.PI * i) / N + (Math.random() - 0.5) * 0.7);
+  const rng = createSeededPRNG(document.getElementById('pl_seed')?.value ?? '42');
+  plThetas = Array.from({ length: N }, (_, i) => (2 * Math.PI * i) / N + (rng() - 0.5) * 0.7);
   plOmegas = Array.from({ length: N }, (_, i) => plShaftCarrierOmega + gamma * Math.cos((Math.PI * (i + 0.5)) / N));
 }
 
 function injectPhaseShock() {
-  plThetas = plThetas.map(th => (th + (Math.random() - 0.5) * 2.2 + 2 * Math.PI) % (2 * Math.PI));
+  const rng = createSeededPRNG(document.getElementById('pl_seed')?.value ?? '');
+  plThetas = plThetas.map(th => (th + (rng() - 0.5) * 2.2 + 2 * Math.PI) % (2 * Math.PI));
 }
 
 function stepPhaseLock() {
   const N = plThetas.length;
   if (!N) return;
   const K = parseFloat(document.getElementById('pl_K')?.value || '2.4');
+  const kCritInput = parseFloat(document.getElementById('pl_kcrit')?.value || '1.2');
   const alphaRad = (parseFloat(document.getElementById('pl_alpha')?.value || '30') * Math.PI) / 180;
   const nu = parseFloat(document.getElementById('pl_nu')?.value || '0.35');
   const slewMax = parseFloat(document.getElementById('pl_slew')?.value || '1.5');
@@ -846,18 +939,19 @@ function stepPhaseLock() {
   const cRecip = Math.exp(-2.0 * velVar);
   const cProd = cInf * cMod * cRecip;
 
-  const kc = Math.abs(Math.cos(alphaRad)) > 1e-4 ? (2 * gamma) / Math.abs(Math.cos(alphaRad)) : Infinity;
-  const regime = K > kc && rAlpha > 0.75 ? 'LOCKED EIGENMODE' : (rAlpha > 0.45 ? 'PARTIAL / CHIMERA' : 'DRIFTING');
+  const kcDyn = Math.abs(Math.cos(alphaRad)) > 1e-4 ? (2 * gamma) / Math.abs(Math.cos(alphaRad)) : Infinity;
+  const kcEff = Math.max(kCritInput, Number.isFinite(kcDyn) ? kcDyn : kCritInput);
+  const regime = K > kcEff && rAlpha > 0.75 ? 'LOCKED EIGENMODE' : (rAlpha > 0.45 ? 'PARTIAL / CHIMERA' : 'DRIFTING');
 
   plLastMetrics = {
     regime,
-    r_raw: +rRaw.toFixed(4),
-    r_alpha: +rAlpha.toFixed(4),
-    K_crit: Number.isFinite(kc) ? +kc.toFixed(3) : 'INF',
-    C_inf: +cInf.toFixed(4),
-    C_mod: +cMod.toFixed(4),
-    C_R: +cRecip.toFixed(4),
-    C_sub_product: +cProd.toFixed(4),
+    r_raw: +rRaw.toFixed(6),
+    r_alpha: +rAlpha.toFixed(6),
+    K_crit: +kcEff.toFixed(3),
+    C_inf: +cInf.toFixed(6),
+    C_mod: +cMod.toFixed(6),
+    C_R: +cRecip.toFixed(6),
+    C_sub_product: +cProd.toFixed(6),
     slew_clamped: clampedCount
   };
 
@@ -872,7 +966,6 @@ function stepPhaseLock() {
 
   drawPhaseRing(psi, rRaw);
 }
-
 function drawPhaseRing(psi, rRaw) {
   const canvas = document.getElementById('pl_canvas');
   if (!canvas) return;
@@ -913,13 +1006,18 @@ function drawPhaseRing(psi, rRaw) {
   });
 }
 
-function exportPhaseJSON() {
-  const payload = {
+async function exportPhaseJSON() {
+  const coreData = {
     module: 'fource_md_ms_delta19_phaselock',
-    timestamp_utc: new Date().toISOString(),
     ms_constitutive_state: msComputedState,
     metrics: plLastMetrics,
-    thetas_rad: plThetas.map(v => +v.toFixed(5))
+    thetas_rad: plThetas.map(v => +v.toFixed(6))
+  };
+  const stateHash = await computeCanonicalSHA256(coreData);
+  const payload = {
+    ...coreData,
+    timestamp_utc: new Date().toISOString(),
+    state_hash: stateHash
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -939,12 +1037,13 @@ function exportPhaseCSV() {
   a.href = url; a.download = `fource_md_esp32_lut_${Date.now()}.csv`; a.click();
   URL.revokeObjectURL(url);
 }
+
 /* EXTENSION 3: Import HTE-Resonance-Observatory JSON -> CIF-MS-000 + Δ01–03 Materials */
 function importHTECompoundJSON(evt) {
   const file = evt.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = function(e) {
+  reader.onload = async function(e) {
     try {
       const data = JSON.parse(e.target.result);
       const formula = data.formula || data.compound?.formula || 'UNKNOWN-ALLOY';
@@ -976,8 +1075,8 @@ function importHTECompoundJSON(evt) {
         sel.value = 'HTE_CUSTOM';
       }
 
-      computeMSKernelState();
-      runMasterAssemblyChain();
+      await computeMSKernelState();
+      await runMasterAssemblyChain();
       document.getElementById('part_name').value = `${formula} [${overlay}] Assembly`;
 
       const st = document.getElementById('orchestrator-status');
@@ -988,13 +1087,12 @@ function importHTECompoundJSON(evt) {
   };
   reader.readAsText(file);
 }
-
 /* EXTENSION 1: Master Assembly Chain (CIF-MS-000 -> Δ01 Materials -> Δ07 Shafts -> Δ19 Phase-Lock) */
-function runMasterAssemblyChain() {
-  computeMSKernelState();
+async function runMasterAssemblyChain() {
+  await computeMSKernelState();
   const root = document.getElementById('panels-root');
-  const isImp = (document.getElementById('unit_btn')?.textContent || '').includes('IMPERIAL');
-    const finalE = isImp ? +(msComputedState.E * 0.145038).toFixed(2) : msComputedState.E;
+  const isImp = isImperialUnits();
+  const finalE = isImp ? +(msComputedState.E * 0.145038).toFixed(2) : msComputedState.E;
   const finalSy = isImp ? +(msComputedState.Sy * 0.145038).toFixed(1) : msComputedState.Sy;
   const finalSut = isImp ? +(msComputedState.Sut * 0.145038).toFixed(1) : msComputedState.Sut;
   const finalSe = isImp ? +(msComputedState.Se * 0.145038).toFixed(1) : msComputedState.Se;
@@ -1080,6 +1178,7 @@ function runWorstCaseEnvelope() {
     st.style.color = uniqueFails.length ? '#f87171' : '#34d399';
   }
 }
+
 /* EXTENSION 4: Shop-Floor BOM, Tolerance & Inspection CSV Packager */
 async function exportShopFloorBOMCSV() {
   const getVal = id => (document.getElementById(id)?.value || '').trim();
@@ -1135,7 +1234,6 @@ async function exportShopFloorBOMCSV() {
   const st = document.getElementById('orchestrator-status');
   if (st) st.textContent = `Shop BOM CSV Exported (${rows.length - 1} rows | SHA-256: ${digest.slice(0, 14)}…)`;
 }
-
 computeMSKernelState();
 resetPhaseLock();
 setInterval(stepPhaseLock, 50);
@@ -1150,60 +1248,138 @@ async function copyLumenAuditPayload() {
   const units = (document.getElementById('unit_btn')?.textContent || 'Units: METRIC').trim();
   const activeTab = (document.querySelector('.tab.active')?.textContent || 'All Domains').trim();
 
-  const msSummary = [
-    `### CIF-MS-000 Constitutive & 7-Law Verification (MS-01 – MS-20)`,
-    `- Material: ${msComputedState.name} (${msComputedState.family})`,
-    `- E = ${msComputedState.E} GPa | G = ${msComputedState.G} GPa | Sy = ${msComputedState.Sy} MPa | Sut = ${msComputedState.Sut} MPa | Se = ${msComputedState.Se} MPa`,
-    `- Thermal Th = ${msComputedState.Th} | Case Depth = ${msComputedState.caseDepthMm} mm | Galvanic C_env = ${msComputedState.cEnv}`,
-    `- Ashby Merit M = ${msComputedState.ashbyM} | LGC Global Survival C_F = ${msComputedState.cGlobal}`,
-    `- Active Derived Laws: ${(msComputedState.activeLaws || []).join('; ') || 'Baseline Elastic Equilibrium'}`,
-    `- Boundary Alerts: ${(msComputedState.alerts || []).join(' | ') || 'NONE'}`
-  ].join('\n');
+  if (!msComputedState.ms_hash) {
+    await computeMSKernelState();
+  }
 
-  const lines = [msSummary];
-  const collectFrom = container => {
+  const assemblyLedger = [];
+  const collectLedgerFrom = async (container) => {
     if (!container) return;
-    container.querySelectorAll('.panel, section, fieldset, .card, .pl-card').forEach((sec, idx) => {
+    const sections = Array.from(container.querySelectorAll('.panel, section, fieldset, .card, .pl-card'));
+    for (let idx = 0; idx < sections.length; idx++) {
+      const sec = sections[idx];
       const heading = (sec.querySelector('h2, h3, legend, .panel-title')?.textContent || `Sub-Assembly ${idx + 1}`).trim();
-      const entries = [];
+      const deltaMatch = heading.match(/Δ\d{2}/);
+      const deltaId = deltaMatch ? deltaMatch[0] : `MOD-${String(idx + 1).padStart(2, '0')}`;
+
+      const inputs = {};
       sec.querySelectorAll('input, select').forEach(el => {
+        if (el.type === 'file' || el.value === '') return;
         const lbl = (el.closest('div, label, tr')?.querySelector('label, th, span')?.textContent || el.id || 'Param').trim();
-        if (el.value !== '') entries.push(`- ${lbl}: ${el.value}`);
+        const num = parseFloat(el.value);
+        inputs[lbl] = Number.isNaN(num) ? el.value : num;
       });
+
+      const outputs = [];
+      const violations = [];
       sec.querySelectorAll('.result, .output, [id*="res"], [id*="out"], [id*="status"], [id*="cuc"]').forEach(el => {
         const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
-        if (txt && txt.length < 260) entries.push(`- [VERIFIED OUTPUT] ${txt}`);
+        if (txt && txt.length < 260) {
+          outputs.push(txt);
+          const up = txt.toUpperCase();
+          if (up.includes('FAIL') || up.includes('UNSAFE') || up.includes('EXCEED') || up.includes('VIOLAT') || up.includes('DRIFTING')) {
+            violations.push(txt);
+          }
+        }
       });
-      if (entries.length) lines.push(`### ${heading}\n${[...new Set(entries)].join('\n')}`);
-    });
+
+      if (Object.keys(inputs).length || outputs.length) {
+        const uniqueOutputs = [...new Set(outputs)];
+        const cK = violations.length === 0 ? 0.96 : 0.30;
+        const cT = msComputedState.cGlobal ?? 0.95;
+        const cPhi = deltaId === 'Δ19' ? (plLastMetrics.r_alpha ?? 1.0) : 1.0;
+        const cuc = computeUnifiedCUC(cK, cT, cPhi, 0.0);
+        const passed = violations.length === 0 && cuc.C_total >= 0.50;
+
+        const stateHash = await computeCanonicalSHA256({
+          delta_id: deltaId,
+          inputs,
+          outputs: uniqueOutputs,
+          upstream_hashes: [msComputedState.ms_hash]
+        });
+
+        assemblyLedger.push({
+          delta_id: deltaId,
+          heading,
+          inputs,
+          outputs: uniqueOutputs,
+          coherence: cuc,
+          violations: [...new Set(violations)],
+          passed,
+          upstream_hashes: [msComputedState.ms_hash],
+          state_hash: stateHash
+        });
+      }
+    }
   };
 
-  collectFrom(document.getElementById('panels-root'));
-  collectFrom(document.getElementById('panel-phaselock'));
+  await collectLedgerFrom(document.getElementById('panels-root'));
+  await collectLedgerFrom(document.getElementById('panel-phaselock'));
 
-  const rawPayload = [
-    `# FOURCE-MD + MS DETERMINISTIC AUDIT PAYLOAD (CIF-MS-000 & CIF-MD-000)`,
-    `- **Job / Project:** ${jobId}`,
-    `- **Part / Print Rev:** ${partName}`,
-    `- **Prepared By:** ${engineer} | **Date:** ${auditDate}`,
-    `- **${units}** | **Active Domain:** ${activeTab}`,
+  const allPassed = (msComputedState.alerts || []).length === 0 && assemblyLedger.every(item => item.passed);
+  const minCTotal = assemblyLedger.length
+    ? Math.min(...assemblyLedger.map(item => item.coherence.C_total))
+    : (msComputedState.cGlobal ?? 0);
+
+  const canonicalAuditCore = {
+    schema_version: 'fource-audit-1.0',
+    kernel_version: '0.1.0',
+    metadata: {
+      job_id: jobId,
+      part_name: partName,
+      engineer,
+      audit_date: auditDate,
+      units,
+      active_domain: activeTab
+    },
+    materials_state: {
+      preset: msComputedState.presetKey,
+      name: msComputedState.name,
+      family: msComputedState.family,
+      E_GPa: msComputedState.E,
+      G_GPa: msComputedState.G,
+      Sy_MPa: msComputedState.Sy,
+      Sut_MPa: msComputedState.Sut,
+      Se_MPa: msComputedState.Se,
+      C_F: msComputedState.cGlobal,
+      alerts: msComputedState.alerts || [],
+      ms_hash: msComputedState.ms_hash
+    },
+    assembly_ledger: assemblyLedger,
+    global_verdict: {
+      passed: allPassed,
+      min_C_total: +minCTotal.toFixed(6)
+    }
+  };
+
+  const auditRootHash = await computeCanonicalSHA256(canonicalAuditCore);
+  const auditEnvelope = {
+    ...canonicalAuditCore,
+    timestamp_utc: new Date().toISOString(),
+    global_verdict: {
+      ...canonicalAuditCore.global_verdict,
+      audit_root_hash: auditRootHash
+    }
+  };
+
+  const finalPayload = [
+    `# FOURCE-MD + MS DETERMINISTIC AUDIT PAYLOAD (Spec_Sheet.md v1.0.0)`,
+    `- **Job / Project:** ${jobId} | **Part / Rev:** ${partName}`,
+    `- **Prepared By:** ${engineer} | **Date:** ${auditDate} | **${units}**`,
+    `- **Global Verdict:** ${allPassed ? 'PASSED' : 'REVIEW / VETO'} (min C_total = ${minCTotal.toFixed(4)})`,
+    `- **Audit Root SHA-256:** \`${auditRootHash}\``,
     ``,
-    lines.join('\n\n')
+    '```json',
+    JSON.stringify(auditEnvelope, null, 2),
+    '```',
+    `*Ready for Lumen 2. Lab Engineer & Hoshi Canonical Vault Ingestion.*`
   ].join('\n');
-
-  let digest = 'local-unhashed';
-  try {
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawPayload));
-    digest = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-  } catch (_) {}
-
-  const finalPayload = `${rawPayload}\n\n---\n**SHA-256 Provenance Digest:** \`${digest}\`\n*Ready for Lumen 2. Lab Engineer (GD&T / BOM Verification & Shop-Floor Guide).*`;
 
   try {
     await navigator.clipboard.writeText(finalPayload);
     if (btn) {
       const orig = btn.textContent;
-      btn.textContent = 'Copied SHA-256 Payload!';
+      btn.textContent = 'Copied SHA-256 Audit!';
       setTimeout(() => { btn.textContent = orig; }, 2200);
     }
   } catch (_) {

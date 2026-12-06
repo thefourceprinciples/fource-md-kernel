@@ -40,8 +40,10 @@ class TestRefactoredFourceKernel(unittest.TestCase):
             ("e2", "e4"): 0.85,
             ("e3", "e4"): 0.2,
         }
+
         def ctr(a, b):
             return scores.get((a, b), scores.get((b, a), 0.1))
+
         clusters = branch_contradictions(items, ctr, theta_ctr=0.6)
         self.assertEqual(clusters, [["e1", "e2"], ["e3", "e4"]])
 

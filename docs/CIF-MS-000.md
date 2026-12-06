@@ -208,15 +208,57 @@
 
 ---
 
-### Part II: Inorganic Nonmetallic Materials
+#### Chapter 8: Engineering Metals and Alloys (`MS-08` — Subsections Verified & CUC-Overhauled)
 
-#### Chapter 8: Ceramics, Glass & Refractories (`MS-08` — Subsections Pending Audit)
-* **Scope:** Ionic/covalent networks, silicates, crystalline ceramics vs. glasses, glass transition ($T_g$), Griffith brittle fracture, thermal shock, and refractories.
-* **Fource Kernel Spec (`MS-08`):** Rigid directional networks with zero plastic slew-rate margin (brittle fracture cutoff).
+* **8.1 Steel** — Plain-carbon steels (low $<0.25\%\text{ C}$, medium $0.25\text{–}0.60\%\text{ C}$, high $>0.60\%\text{ C}$), AISI/SAE alloy steels (41xx Cr–Mo, 43xx Ni–Cr–Mo, 86xx), tool steels, and stainless steels (austenitic 300-series FCC, ferritic 400-series BCC, martensitic, precipitation-hardening).
+  * *CUC / Fource Reformulation:* Establishes the **Ferrous Baseline Manifold**—mapping carbon content to strength/weldability trade-offs and chromium threshold ($\ge 10.5\text{ wt\% Cr}$) to passive $\text{Cr}_2\text{O}_3$ surface shielding (`MS-05 5.7`).
+* **8.2 Cast Iron** — High-carbon ferrous alloys ($2.0\text{–}4.5\text{ wt\% C} + 1\text{–}3\text{ wt\% Si}$): gray iron (graphite flakes, high vibration damping, brittle in tension), ductile/nodular iron (Mg/Ce-spheroidized graphite, high toughness), white iron ($\text{Fe}_3\text{C}$ network, extreme wear hardness), and malleable iron.
+  * *CUC / Fource Reformulation:* Models graphite morphology as **Topological Stress-Field Geometry**:
+    - **Flake Graphite (Gray Iron):** Sharp internal crack tips that absorb vibrational energy (high damping $\nu$ for `Δ19 Phase-Lock` frames) while truncating tensile yield.
+    - **Spheroidal Graphite (Ductile Iron):** Spherical inclusions that eliminate sharp curvature singularities (`MS-03 3.5`), restoring tensile ductility and impact toughness.
+* **8.3 Aluminum and Its Alloys** — Low density ($\rho \approx 2.70\text{ g/cm}^3$), FCC crystal structure (no DBTT), passive $\text{Al}_2\text{O}_3$ film, wrought vs. cast designations (1xxx–8xxx), strain-hardened (H-temper) vs. precipitation-hardened (T-temper: 2024, 6061, 7075), and lower elastic modulus ($E \approx 69\text{ GPa}$).
+  * *CUC / Fource Reformulation:* High **Specific Strength ($S_y / \rho$)** paired with **Low Stiffness ($E_{\text{Al}} \approx \frac{1}{3} E_{\text{steel}}$)** and **No True Endurance Knee (`MS-03 3.3`)**—requiring deflection-stiffness checks (`Δ07 Shafts`) and finite-life fatigue cycle bounds.
+* **8.4 Other Light Metals** — Magnesium alloys ($\rho \approx 1.74\text{ g/cm}^3$, HCP lattice with limited room-temperature slip systems, high galvanic activity) and Titanium alloys ($\rho \approx 4.51\text{ g/cm}^3$, Ti-6Al-4V $\alpha+\beta$ structure, extreme specific strength, biocompatibility, and marine passivation).
+  * *CUC / Fource Reformulation:* Contrasts **HCP Slip Constraint (`Mg`)**—which requires elevated temperature to activate pyramidal slip and strict galvanic isolation (`MS-05`)—against **High-Coherence Aerospace Titanium (`Ti`)**, which combines high $T_m$, corrosion immunity, and a true steel-like endurance limit.
+* **8.5 Copper and Its Alloys** — High electrical/thermal conductivity, FCC ductility, brasses ($\text{Cu–Zn}$, dezincification risk above $15\%\text{ Zn}$), bronzes ($\text{Cu–Sn}$, $\text{Cu–Al}$, $\text{Cu–Be}$ age-hardened springs), and cupronickels (marine biofouling resistance).
+  * *CUC / Fource Reformulation:* Canonical **Conductive & Tribological Eigenmodes**—delivering maximum electron/phonon transport (`C_inf` conductivity) and low-friction bearing compatibility (`Δ08–09 Bearings`) against steel shafts.
+* **8.6 Zinc and the White Metals** — Low-melting-point die-casting alloys ($\text{Zn}$ Zamak), lead/tin solders, and **Babbitt bearing alloys** (hard intermetallic particles embedded in a soft $\text{Sn}/\text{Pb}$ matrix).
+  * *CUC / Fource Reformulation:* Models Babbitt bearings as **Compliant Self-Seating Interfaces**—soft matrix conformability absorbs shaft misalignment and embeds abrasive debris without scoring hardened steel journals (`Δ08–09 Bearings`).
+* **8.7 Miscellaneous Metals** — Nickel and cobalt superalloys (Inconel, Hastelloy for extreme creep/corrosion), refractory metals ($\text{W, Mo, Ta, Nb}$ with $T_m > 2400^\circ\text{C}$), and precious/platinum-group catalysts.
+  * *CUC / Fource Reformulation:* High-melting-point **Extreme-Boundary Eigenmodes**—extending the homologous temperature ceiling ($T_h < 0.4$, `MS-04`) into jet-turbine and high-vacuum thermal regimes.
+* **8.8 Summary** — Comparative selection matrix across ferrous, light, conductive, bearing, and refractory metal families.
+  * *CUC / Fource Reformulation:* Populates the **Canonical Alloy Preset Library (`MAT-DB-JSON`)** inside `fource-md-kernel` (`1045 Steel`, `4140 Q&T`, `304 SS`, `Gray Iron`, `6061-T6 Al`, `7075-T6 Al`, `Ti-6Al-4V`, `C932 Bearing Bronze`, `Inconel 718`).
+* **[KERNEL WIRING TARGET — MS-08]:**
+  - **Inputs:** Canonical Alloy Preset Selector (`1045 Steel`, `4140 Q&T`, `304 SS`, `Gray Cast Iron`, `6061-T6 Al`, `7075-T6 Al`, `Ti-6Al-4V`, `C932 Bronze`, `Inconel 718`) alongside custom `HTE` JSON import.
+  - **Equations:** Specific Strength $I_{\text{mass}} = S_y / \rho$; Specific Stiffness $I_{\text{stiff}} = E / \rho$; Endurance Knee Flag (`HAS_KNEE = true` for Ferrous/Ti, `FINITE_LIFE_ONLY` for Al/Cu/Mg).
+  - **Target Panels:** `Master Orchestrator` (`Canonical Alloy Preset Dropdown` + `Specific Strength/Mass Audit`) $\rightarrow$ `Δ01–03 Materials`, `Δ07 Shafts`, `Δ08–09 Bearings`, `Δ13–15 Springs`.
 
-#### Chapter 9: Portland Cement, Concrete & Composite Aggregates (`MS-09` — Subsections Pending Audit)
-* **Scope:** Hydration chemistry, water–cement ratio, curing kinetics, aggregate grading, and reinforced concrete.
-* **Fource Kernel Spec (`MS-09`):** Time-dependent hydration convergence under water–cement conservation bounds.
+#### Chapter 9: Metal Fabrication and Its Effects on Properties (`MS-09` — Subsections Verified & CUC-Overhauled)
+
+* **9.1 Introduction** — How primary and secondary manufacturing processes reshape grain structure, directional anisotropy, residual stress, surface integrity, and final mechanical properties.
+  * *CUC / Fource Reformulation:* Establishes the **Process-History Operator ($\mathcal{T}_{\text{proc}}$)**—proving that a material's final properties are never determined by chemistry alone, but by the coupled trajectory $\mathbf{x}_{\text{final}} = \mathcal{P}_{\mathcal{C}}(\mathcal{T}_{\text{proc}}(\mathbf{x}_{\text{alloy}}))$.
+* **9.2 Zone Melting** — Zone refining (sweeping a narrow molten zone along an ingot to concentrate impurities at one end via segregation coefficient $k = C_s / C_l$) and single-crystal growth (Czochralski / Bridgman).
+  * *CUC / Fource Reformulation:* Canonical **Gradient Purification Filter**—using moving liquid–solid phase boundaries to sweep topological impurities out of semiconductor silicon and turbine-blade single crystals (`C_purity → 1.0`).
+* **9.3 Casting** — Sand, permanent-mold, die, investment, and centrifugal casting; solidification shrinkage, porosity, dendritic grain structure, hot tearing, and riser feeding.
+  * *CUC / Fource Reformulation:* Models solidification as **Navier–Stokes Filling + Thermal Dissipation**—requiring directional cooling gradients toward risers so volumetric shrinkage voids do not nucleate internal fracture sites (`MS-03 3.5`).
+* **9.4 Mechanical Working** — Hot working (above recrystallization temperature $T_{\text{recryst}} \approx 0.4\, T_m$: rolling, forging, extrusion; refines coarse cast grains, aligns fiber flow lines, zero net strain hardening) vs. cold working (below $T_{\text{recryst}}$: rolling, drawing, stamping; increases $S_y$ and hardness via dislocation multiplication while reducing ductility and inducing residual stress).
+  * *CUC / Fource Reformulation:*
+    - **Hot Working (Forging):** Breaks up brittle cast dendrites and aligns grain flow parallel to principal stress vectors (`Δ07 Shafts` & `Δ10–12 Gears` fatigue boost).
+    - **Cold Working (%CW):** Trades plastic ductility margin for higher yield strength ($S_y(\%\text{CW})$) while storing internal elastic strain energy.
+* **9.5 Welding, Brazing, and Soldering** — Fusion welding (arc, TIG/MIG, laser, resistance; localized melting, Heat-Affected Zone [HAZ] grain coarsening/tempering, solidification shrinkage distortion, hydrogen cracking) vs. brazing ($T > 450^\circ\text{C}$, capillary filler flow without melting base metal) and soldering ($T < 450^\circ\text{C}$).
+  * *CUC / Fource Reformulation:* Models fusion welding as a **Localized High-Energy Thermal Spike ($\Delta T_{\text{weld}}$)**—creating a microstructural gradient (`Weld Nugget | Coarse/Tempered HAZ | Base Metal`) that softens cold-worked or Q&T base metals in the HAZ and introduces tensile residual stresses (`Δ17 Welds`).
+* **9.6 Powder Metallurgy** — Metal powder atomization, die compaction (green density), and solid-state sintering ($0.7\text{–}0.9\, T_m$ atomic diffusion necking); controlled porosity (self-lubricating oil-impregnated bearings) vs. full-density HIP/MIM parts.
+  * *CUC / Fource Reformulation:* Models sintering as **Capillary Surface-Energy Minimization**—eliminating pore void volume via diffusion (`MS-07 7.1`) or preserving interconnected porosity as an internal lubricant reservoir for **`Fource-MD` $\Delta 08\text{–}09$ Bearings**.
+* **9.7 Electrodeposition** — Electroplating ($\text{Cr, Ni, Zn, Cu, Au}$ via Faraday's Laws $m = \frac{I t M}{n F}$), anodizing (thickened $\text{Al}_2\text{O}_3$ dielectric oxide), and hydrogen co-deposition embrittlement risk on high-strength steels ($S_{ut} > 1000\text{ MPa}$).
+  * *CUC / Fource Reformulation:* Adds a **Functional Surface Boundary Layer** (`ARMOR_SHIELD` for wear/corrosion)—while flagging mandatory **post-plate baking ($190\text{–}200^\circ\text{C}$)** on high-strength steel fasteners (`Δ16 Bolts`) to drive out absorbed atomic hydrogen (`MS-01` / `MS-05`).
+* **9.8 Metal Cutting** — Turning, milling, drilling, grinding; shear-plane plastic deformation, built-up edge (BUE), thermal surface damage (grinding burn / untempered martensite), surface roughness ($R_a$), and residual tensile vs. compressive machining stresses.
+  * *CUC / Fource Reformulation:* Models chip formation as **Controlled Shear-Plane Separation**—linking tool feed/finish directly to Marin surface factor $k_a$ (`MS-03 3.4`) and GD&T tolerance stack-ups (`Δ04 Stack-Up`).
+* **9.9 Summary** — Synthesis of fabrication route selection, HAZ/residual-stress penalties, and surface finish gates.
+  * *CUC / Fource Reformulation:* Consolidates fabrication modifiers into **`MS-09-JSON`** (`Process_Route`, `HAZ_Derate`, `Grain_Flow_Factor`, `H_Bake_Alert`) for `fource-md-kernel`.
+* **[KERNEL WIRING TARGET — MS-09]:**
+  - **Inputs:** Fabrication Route (`Forged / Hot-Rolled`, `Cold-Drawn / Stamped`, `Machined from Bar`, `Cast`, `Fusion Welded [HAZ]`, `Sintered P/M`, `Electroplated`).
+  - **Equations:** Process Strength & Fatigue Modifiers ($k_{\text{proc}}$: Forged $+10\%$ fatigue, Cast $-20\%$ fatigue, Welded HAZ derates Q&T/CW base $S_y$ back toward annealed baseline); Electroplating Hydrogen Embrittlement Alert (`ALERT` if Electroplated AND $S_{ut} > 1000\text{ MPa}$).
+  - **Target Panels:** `Master Orchestrator` (`Fabrication Route Selector` & `HAZ / H-Bake Gate`) $\rightarrow$ `Δ17 Welds` (HAZ strength derate), `Δ16 Bolts` (electroplated H-embrittlement check), `Δ04 Stack-Up` (process tolerance class).
 
 ---
 

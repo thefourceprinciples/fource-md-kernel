@@ -70,9 +70,24 @@
 * **2.16 Summary** — Synthesis of elastic stiffness, plastic flow mechanisms, and empirical testing gates.
   * *CUC / Fource Reformulation:* Consolidates Chapter 2 into the **Canonical Constitutive State Packet (`MS-02-JSON`)** ready for ingestion by `fource-md-kernel` and `Lumen`.
 
-#### Chapter 3: Plastic Deformation, Strain Hardening & Annealing (`MS-03` — Subsections Pending Audit)
-* **Scope:** Slip systems, Schmid's Law, twinning, cold working, recovery, recrystallization temperature, and grain growth.
-* **Fource Kernel Spec (`MS-03`):** Models cold-work dislocation pile-up as stored strain energy and annealing as thermal dissipation ($-\nu \mathcal{L}(\mathbf{x}_t)$) resetting the lattice to a low-entropy eigenmode.
+#### Chapter 3: Metallic Fatigue Failure (`MS-03` — Subsections Verified & CUC-Overhauled)
+
+* **3.1 Definition and Character of Fatigue Failure** — Progressive, localized structural damage under fluctuating/cyclic stresses below static yield ($S_y$), characterized by three distinct stages: micro-crack initiation (Stage I), stable striation propagation (Stage II), and sudden brittle overload fracture (Stage III).
+  * *CUC / Fource Reformulation:* Models cyclic loading ($\sigma_{\max}, \sigma_{\min}$) as **iterative boundary-ratcheting**—where small, individually safe elastic excursions ($\sigma_a < S_y$) accumulate irreversible topological phase damage per cycle until the remaining cross-section crosses the rupture cliff $\partial\Omega_{\text{rupt}}$.
+* **3.2 Fatigue Testing** — R.R. Moore rotating-beam test (fully reversed bending, $R = -1$), axial push-pull, and torsional cyclic loading machines.
+  * *CUC / Fource Reformulation:* Standardizes the **Zero-Mean Harmonic Perturbation Protocol ($R = \sigma_{\min}/\sigma_{\max} = -1$)**—measuring how many oscillatory cycles ($N$) a lattice eigenmode survives at alternating stress amplitude $\sigma_a$.
+* **3.3 Processing of Fatigue Test Data** — S–N curves ($\sigma_a$ vs. $\log N$), Basquin's power law ($\sigma_a = \sigma_f' (2N)^b$), endurance limit ($S_e' \approx 0.50\, S_{ut}$ for steels at $N \ge 10^6$ cycles), and finite-life fatigue strength ($S_f$) for nonferrous alloys (Al, Cu, Mg) lacking a flat knee.
+  * *CUC / Fource Reformulation:* Defines the **Infinite-Life Attractor Basin ($\mathcal{C}_{\text{end}}$)**:
+    - For ferrous/titanium BCC/HCP alloys with a true endurance knee, keeping $\sigma_a \le S_e$ locks the part inside an **asymptotically stable eigenmode** ($N \to \infty$).
+    - For FCC nonferrous metals without a knee, lifetime is bounded by a **strict cycle-budget horizon ($N_{\max}$)**.
+* **3.4 Effect of Variables on Fatigue Behavior of Metallic Materials** — Mean stress effects (Goodman, Gerber, and Soderberg diagrams), surface roughness, specimen size, temperature, and corrosive environments (corrosion fatigue).
+  * *CUC / Fource Reformulation:* Applies **Marin Multiplicative Coherence Lenses** ($S_e = k_a k_b k_c k_d k_e S_e'$) and the **Modified Goodman Constraint Line** ($\frac{\sigma_a}{S_e} + \frac{\sigma_m}{S_{ut}} \le \frac{1}{n_f}$)—directly coupling surface roughness and mean tension into lens **$C_{\text{ctr}}$ (Failure Margin)** of `LGC-002`.
+* **3.5 Sources of Fatigue Failure** — Geometric stress raisers (sharp fillets, keyways, threads, holes; theoretical $K_t$ and fatigue notch factor $K_f = 1 + q(K_t - 1)$), surface decarburization, machining tool marks, and tensile residual stresses from welding or grinding.
+  * *CUC / Fource Reformulation:* Identifies **Local Curvature Singularities** where geometric discontinuities focus stress flux above local slip thresholds, nucleating Stage I micro-cracks even when nominal bulk stress looks safe.
+* **3.6 Methods of Improving Fatigue Resistance** — Polishing/superfinishing, generous fillet radii, cold rolling, shot peening, carburizing, nitriding, and induction hardening (inducing beneficial compressive residual surface stress).
+  * *CUC / Fource Reformulation:* Implements **Pre-Stressed Boundary Shielding**—injecting a deliberate compressive surface bias ($\sigma_{\text{res}} < 0$) that shifts the local mean stress $\sigma_m$ downward, widening the safe elastic attractor basin $\mathcal{C}_{\text{end}}$ against crack opening.
+* **3.7 Summary** — Synthesis of cyclic damage accumulation (Palmgren–Miner linear damage rule $\sum \frac{n_i}{N_i} \le 1$), S–N endurance limits, and notch/surface mitigation.
+  * *CUC / Fource Reformulation:* Outputs the **Cyclic Endurance State (`MS-03-JSON`)** directly into `fource-md-kernel` (`Δ07 Shafts`, `Δ16 Bolts`, `Δ17 Welds`, `Δ19 Phase-Lock`).
 
 #### Chapter 4: Phase Diagrams & Alloy Systems (`MS-04` — Subsections Pending Audit)
 * **Scope:** Solid solutions (Hume-Rothery rules), Gibbs Phase Rule ($F = C - P + 2$), binary isomorphous/eutectic/eutectoid phase diagrams, and the Lever Rule.

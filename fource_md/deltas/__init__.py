@@ -1,7 +1,7 @@
 """
 fource_md.deltas
 ================
-Canonical Delta Verification Nodes for CIF-MS-000 (MS-01–MS-20) and CIF-MD-000 (Δ01–Δ18).
+Canonical Delta Verification Nodes for CIF-MS-000 (MS-01–MS-20) and CIF-MD-000 (Δ01–Δ19).
 """
 
 from .part1_foundations import (
@@ -27,6 +27,7 @@ from .part3_joints_axisym import (
     delta_16_bolted_joint,
     delta_17_welds_adhesives,
     delta_18_axisymmetric,
+    delta_19_phase_lock,
 )
 from .materials_ms import (
     MS_PRESET_DB,
@@ -55,6 +56,7 @@ __all__ = [
     "delta_16_bolted_joint",
     "delta_17_welds_adhesives",
     "delta_18_axisymmetric",
+    "delta_19_phase_lock",
     "MS_PRESET_DB",
     "MSConstitutiveState",
     "evaluate_ms_material",

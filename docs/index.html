@@ -733,16 +733,23 @@ function syncFromDelta07Shafts() {
   const root = document.getElementById('panels-root');
   let rpm = null, torque = null, diameter = null, length = null;
 
-  if (root) {
-    root.querySelectorAll('input').forEach(inp => {
+    if (root) {
+    const shaftScope = root.querySelector('[id*="shaft"]') || root;
+    shaftScope.querySelectorAll('input').forEach(inp => {
       const val = parseFloat(inp.value);
       if (Number.isNaN(val)) return;
       const key = ((inp.id || '') + ' ' + (inp.closest('div, label, tr')?.textContent || '')).toLowerCase();
       if (rpm === null && (key.includes('rpm') || key.includes('speed'))) rpm = val;
-      else if (torque === null && key.includes('torque')) torque = val;
+      else if (torque === null && (key.includes('torque') || key.includes('t_m'))) torque = val;
       else if (diameter === null && key.includes('diam')) diameter = val;
-      else if (length === null && key.includes('length')) length = val;
+      else if (length === null && (key.includes('bearing span') || key.includes('span') || key.includes('length'))) length = val;
     });
+
+    if (diameter === null) {
+      const shaftText = shaftScope.textContent || '';
+      const stiffMatch = shaftText.match(/Stiffness Min d\s*([0-9.]+)/i) || shaftText.match(/Min Fatigue Dia d\s*([0-9.]+)/i);
+      if (stiffMatch) diameter = parseFloat(stiffMatch[1]);
+    }
   }
 
   const usedFallback = (rpm === null && torque === null);
@@ -987,16 +994,19 @@ function runMasterAssemblyChain() {
   computeMSKernelState();
   const root = document.getElementById('panels-root');
   const isImp = (document.getElementById('unit_btn')?.textContent || '').includes('IMPERIAL');
-  const finalE = isImp ? +(msComputedState.E * 0.145038).toFixed(2) : msComputedState.E;
+    const finalE = isImp ? +(msComputedState.E * 0.145038).toFixed(2) : msComputedState.E;
   const finalSy = isImp ? +(msComputedState.Sy * 0.145038).toFixed(1) : msComputedState.Sy;
+  const finalSut = isImp ? +(msComputedState.Sut * 0.145038).toFixed(1) : msComputedState.Sut;
   const finalSe = isImp ? +(msComputedState.Se * 0.145038).toFixed(1) : msComputedState.Se;
 
   if (root) {
     root.querySelectorAll('input').forEach(inp => {
       const key = ((inp.id || '') + ' ' + (inp.closest('div, label, tr')?.textContent || '')).toLowerCase();
-      if (key.includes('yield') || key.includes('sy') || key.includes('allowable')) inp.value = finalSy;
+      if (key.includes('safety') || key.includes('factor')) return;
+      if (key.includes('ultimate') || key.includes('s_ut') || key.includes('sut')) inp.value = finalSut;
+      else if (key.includes('yield') || key.includes('sy') || key.includes('allowable')) inp.value = finalSy;
       else if ((key.includes('modulus') || key.includes('elastic') || key.includes('young')) && !key.includes('shear')) inp.value = finalE;
-      else if (key.includes('endurance') || key.includes('fatigue')) inp.value = finalSe;
+      else if (key.includes('endurance') || key.includes('s_e')) inp.value = finalSe;
     });
 
     root.querySelectorAll('button').forEach(btn => {

@@ -168,4 +168,4 @@ python -m unittest discover -s tests -v
 
 ## License
 
-Licensed under the **Apache License, Version 2.0**. See `LICENSE` for details.
+Licensed under the **GNU Affero General Public License v3.0**. See `LICENSE` for details.

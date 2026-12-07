@@ -166,6 +166,9 @@ python -m unittest discover -s tests -v
 
 ---
 
-## License
+## License & Commercial Custom Builds
+`fource-md-kernel` is licensed under the **GNU Affero General Public License v3.0 (`AGPL-3.0`)**.  
+Copyright © 2026 Gage Michael Fry (`The Fource Principles`). All rights reserved.
 
-Licensed under the **GNU Affero General Public License v3.0**. See `LICENSE` for details.
+* **Free & Open Core:** Anyone may inspect, run, or fork this public repository under `AGPL-3.0` terms, provided original copyright notices remain intact and any modified or hosted derivatives remain open-source under `AGPL-3.0`.
+* **Private Shop-Floor Builds & Print Verification:** Need a private, offline, shop-branded version with your internal material inventory, quoting formulas, or done-for-you `EX-01` Job Traveler verification packets? Contact **Gage Fry** directly for commercial licensing and flat-rate verification services.

@@ -1,5 +1,7 @@
 # fource-md-kernel
 
+[![DOI](https://zenodo.org/badge/github/1472253735.svg)](https://doi.org/10.5281/zenodo.25140622)
+
 ## Live Demo & What This Does
 
 * **Live Browser Workbench (No Install Required):** [https://thefourceprinciples.github.io/fource-md-kernel/]

@@ -1392,6 +1392,88 @@ async function copyLumenAuditPayload(evt) {
     window.prompt('Copy Lumen Audit Payload (Ctrl+C):', primaryText);
   }
 }
+/* === LUMEN <-> FOURCE-MD LIVE BROADCASTCHANNEL BRIDGE === */
+(function initFourceMdLumenBridge() {
+  if (!('BroadcastChannel' in window)) return;
+  const mdChan = new BroadcastChannel('fource-md-cuc-32');
+
+  async function broadcastCurrentAuditToLumen() {
+    try {
+      if (!msComputedState.ms_hash) await computeMSKernelState();
+      const jobId = (document.getElementById('job_id')?.value || 'JOB-2026-001').trim();
+      const partName = (document.getElementById('part_name')?.value || 'Assembly Rev A').trim();
+      const units = (document.getElementById('unit_btn')?.textContent || 'Units: METRIC').trim();
+
+      const pfInputs = {
+        d: parseFloat(document.getElementById('pf_d')?.value || '35'),
+        Do: parseFloat(document.getElementById('pf_do')?.value || '75'),
+        deltaD: parseFloat(document.getElementById('pf_delta_d')?.value || '0.044'),
+        L: parseFloat(document.getElementById('pf_len')?.value || '35'),
+        pText: document.getElementById('pf_p')?.textContent || '',
+        sfSlip: document.getElementById('pf_sf_slip')?.textContent || '',
+        hoopText: document.getElementById('pf_hoop')?.textContent || ''
+      };
+
+      const shInputs = {
+        dMinText: document.getElementById('sh_dmin')?.textContent || '',
+        slopeText: document.getElementById('sh_slope')?.textContent || '',
+        deflText: document.getElementById('sh_defl')?.textContent || '',
+        dStiffText: document.getElementById('sh_dstiff')?.textContent || ''
+      };
+
+      const corePacket = {
+        schema_version: 'fource-audit-1.0',
+        job_id: jobId,
+        part_name: partName,
+        units,
+        materials_state: msComputedState,
+        geometry: { pressfit: pfInputs, shaft: shInputs },
+        passed: (msComputedState.alerts || []).length === 0
+      };
+      const rootHash = await computeCanonicalSHA256(corePacket);
+      mdChan.postMessage({
+        kind: 'FOURCE_MD_AUDIT',
+        timestamp: new Date().toISOString(),
+        audit_root_hash: rootHash,
+        payload: { ...corePacket, audit_root_hash: rootHash }
+      });
+    } catch (_) {}
+  }
+
+  // Broadcast after chain runs, material updates, or solver clicks
+  const origChain = window.runMasterAssemblyChain;
+  if (typeof origChain === 'function') {
+    window.runMasterAssemblyChain = async function() {
+      await origChain.apply(this, arguments);
+      await broadcastCurrentAuditToLumen();
+    };
+  }
+
+  document.addEventListener('click', e => {
+    if (e.target?.tagName === 'BUTTON') {
+      setTimeout(broadcastCurrentAuditToLumen, 180);
+    }
+  });
+
+  // Listen for incoming design envelopes proposed by Lumen (2. Lab Engineer)
+  mdChan.onmessage = async ev => {
+    const msg = ev.data;
+    if (!msg || msg.kind !== 'LUMEN_DESIGN_PROPOSAL') return;
+    if (msg.part_name && document.getElementById('part_name')) {
+      document.getElementById('part_name').value = msg.part_name;
+    }
+    if (msg.preset && MS_PRESET_DB[msg.preset] && document.getElementById('ms-preset')) {
+      document.getElementById('ms-preset').value = msg.preset;
+    }
+    if (typeof window.runMasterAssemblyChain === 'function') {
+      await window.runMasterAssemblyChain();
+    }
+  };
+
+  setInterval(broadcastCurrentAuditToLumen, 3000);
+  setTimeout(broadcastCurrentAuditToLumen, 800);
+})();
+
 </script>
 </body>
 </html>

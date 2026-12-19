@@ -1,0 +1,79 @@
+{
+  "manifest_version": "2.1.0-CUC",
+  "system_id": "LUMEN-BRIDGE-RIG-100MM",
+  "governing_framework": "Coherence Under Constraint (CUC)",
+  "delta_nodes": {
+    "DELTA_OPT_D_CRIT": {
+      "symbol": "D_crit",
+      "description": "Critical volumetric polymerization threshold at chamber center (r = 0 mm)",
+      "value": 42.5,
+      "unit": "mJ/cm^2",
+      "tolerance": "+/- 1.2",
+      "constraints": {
+        "wavelength_excitation_nm": 405.0,
+        "wavelength_inhibition_nm": 532.0,
+        "max_beer_lambert_alpha_mm_inv": 0.018,
+        "darkness_functional_max_D_psi": 0.005
+      },
+      "bound_cad_parts": [
+        "04_borosilicate_vat_100mm",
+        "06_kagome_aperture_mask_holder",
+        "07_dual_wavelength_beam_combiner_mount"
+      ]
+    },
+    "DELTA_THM_D_CAUSTIC": {
+      "symbol": "d_caustic",
+      "description": "Minimum separation between simultaneous focal caustics to prevent thermal plume overlap",
+      "value": 1.85,
+      "unit": "mm",
+      "tolerance": ">= 1.85",
+      "constraints": {
+        "resin_thermal_diffusivity_mm2_s": 0.11,
+        "max_pulse_duration_s": 0.05,
+        "tropical_sinogram_step_deg": 68.7549
+      },
+      "bound_cad_parts": [
+        "01_optical_breadboard_bridge_plate",
+        "05_rotary_stage_collet_adapter",
+        "13_pinhole_caustic_calibration_target"
+      ]
+    },
+    "DELTA_THM_T_MAX": {
+      "symbol": "T_max_delta",
+      "description": "Maximum allowable interior thermal excursion above jacket setpoint to preserve LCE nematic order",
+      "value": 1.5,
+      "unit": "degC",
+      "tolerance": "<= 1.5",
+      "constraints": {
+        "jacket_setpoint_C": 25.0,
+        "lce_clearing_temp_T_NI_C": 68.0,
+        "skorokhod_wall_flux_limit_W_cm2": 0.45
+      },
+      "bound_cad_parts": [
+        "08_fluidic_cooling_jacket_manifold",
+        "09_peristaltic_pump_reservoir_bracket",
+        "10_thermistor_probe_gland_ring"
+      ]
+    },
+    "DELTA_FLD_COUETTE_H1": {
+      "symbol": "Ta_crit / H1_tol",
+      "description": "Taylor-Couette laminar shear basin and cellular sheaf H1 holonomy ceiling",
+      "value": 1450.0,
+      "unit": "dimensionless (Ta)",
+      "tolerance": "<= 1450.0 (0.85 * Ta_c)",
+      "constraints": {
+        "inner_cylinder_R1_mm": 38.0,
+        "outer_chamber_R2_mm": 50.0,
+        "annular_gap_mm": 12.0,
+        "min_shear_rate_s_inv": 12.0,
+        "max_sheaf_H1_cocycle_norm": 0.02
+      },
+      "bound_cad_parts": [
+        "02_couette_inner_rotor_spindle",
+        "03_halbach_array_stator_ring",
+        "11_couette_bearing_seal_cartridge",
+        "14_runout_dial_indicator_jig"
+      ]
+    }
+  }
+}

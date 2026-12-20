@@ -79,8 +79,9 @@ def _compute_wall_metrics(
             for h in holes
         ]
         inner_hole_walls: List[float] = []
-         for h in holes:
-            hx, hy = abs(float(h["x"])), abs(float(h["y"]))
+        for h in holes:
+            hx = abs(float(h["x"]))
+            hy = abs(float(h["y"]))
             r_h = float(h["dia_mm"]) / 2.0
             if half_pocket > 0.0:
                 dx = max(0.0, hx - half_pocket)
@@ -89,11 +90,12 @@ def _compute_wall_metrics(
                     dist_to_pocket = -min(half_pocket - hx, half_pocket - hy)
                 else:
                     dist_to_pocket = math.hypot(dx, dy)
-                # Also check axis-aligned flange strip if hole lies along a thin pocket wall
                 if hx < half_pocket + r_h and hy < half_pocket + r_h:
-                    dist_to_pocket = min(dist_to_pocket, max(hx - half_pocket, hy - half_pocket))
+                    dist_to_pocket = min(
+                        dist_to_pocket, max(hx - half_pocket, hy - half_pocket)
+                    )
                 inner_hole_walls.append(dist_to_pocket - r_h)
-               elif r_bore > 0.0:
+            elif r_bore > 0.0:
                 inner_hole_walls.append(
                     math.hypot(float(h["x"]), float(h["y"])) - r_bore - r_h
                 )
@@ -137,18 +139,15 @@ def evaluate_cad_part(
         shape, width_mm, depth_mm, center_bore_mm, pocket_square_mm, holes
     )
 
-    # Pilkey finite-width stress concentration factor Kt around center bore
     if center_bore_mm > 0.0:
         rw = min(0.85, center_bore_mm / max(min(width_mm, depth_mm), 1e-6))
         kt = 3.0 - 3.14 * rw + 3.667 * (rw ** 2) - 1.527 * (rw ** 3)
     else:
         kt = 1.0
 
-    # Constrained thermal hoop stress under optical/operational heating
     sigma_th_mpa = (ms_state.E_gpa * 1e3) * (cte_um_mk * 1e-6) * delta_T_K * kt
     sf_yield = ms_state.Sy_mpa / max(sigma_th_mpa, 1e-6)
 
-    # Net solid volume & mass estimation
     if shape == "cylinder":
         gross_vol_mm3 = math.pi * ((min(width_mm, depth_mm) / 2.0) ** 2) * height_mm
     else:

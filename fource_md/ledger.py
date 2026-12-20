@@ -347,4 +347,3 @@ class DeltaFragment:
             "upstream_hashes": list(self.upstream_hashes),
             "state_hash": self.state_hash,
         }
-```

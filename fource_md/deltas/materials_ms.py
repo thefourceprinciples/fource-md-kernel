@@ -356,3 +356,33 @@ def import_hte_compound_payload(hte_data: Dict[str, Any], **kwargs: Any) -> MSCo
         }
     }
     return evaluate_ms_material("HTE_CUSTOM", custom_db=custom_entry, **kwargs)
+
+MATERIAL_ALIASES: Dict[str, str] = {
+    "6061-T6 ALUMINUM": "6061_T6",
+    "ALUMINUM 6061-T6": "6061_T6",
+    "6061-T6": "6061_T6",
+    "7075-T6 ALUMINUM": "7075_T6",
+    "AISI 1045 CARBON STEEL": "1045_STEEL",
+    "AISI 1045": "1045_STEEL",
+    "AISI 4140": "4140_QT",
+    "304 STAINLESS": "304_SS",
+    "TI-6AL-4V": "TI_6AL_4V",
+    "BOROSILICATE GLASS": "BOROSILICATE",
+    "PEEK": "PEEK_POLY",
+    "PTFE": "PTFE_TEFLON",
+}
+
+
+def resolve_ms_preset_key(material_label: str, default: str = "1045_STEEL") -> str:
+    """Maps human-readable CAD material callouts to canonical MS_PRESET_DB keys."""
+    if not material_label:
+        return default
+    norm = material_label.strip().upper()
+    if norm in MS_PRESET_DB:
+        return norm
+    if norm in MATERIAL_ALIASES:
+        return MATERIAL_ALIASES[norm]
+    for key, entry in MS_PRESET_DB.items():
+        if norm in str(entry["name"]).upper():
+            return key
+    return default

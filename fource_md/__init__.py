@@ -12,7 +12,6 @@ from .algebra import (
 )
 from .ledger import DeltaFragment, canonical_sha256
 from .graph import CUCVerificationGraph, evaluate_hypothesis_branches
-from .deltas.part1_foundations import delta_05_optical_plate
 from .deltas.part3_joints_axisym import delta_19_phase_lock
 from .deltas.materials_ms import (
     MATERIAL_ALIASES,
@@ -36,7 +35,6 @@ __all__ = [
     "canonical_sha256",
     "coa_star",
     "coherence_from_distortion",
-    "delta_05_optical_plate",
     "delta_19_phase_lock",
     "distortion_energy",
     "evaluate_hypothesis_branches",

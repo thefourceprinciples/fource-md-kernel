@@ -44,18 +44,6 @@ PART_P03_CYLINDER = {
     "material": "6061-T6 Aluminum",
 }
 
-PART_P06_THIN_RING = {
-    "part_id": "P06",
-    "shape": "cylinder",
-    "width_mm": 136,
-    "depth_mm": 136,
-    "height_mm": 40,
-    "center_bore_mm": 112,
-    "pocket_square_mm": 0,
-    "holes": [{"x": 62, "y": 0, "dia_mm": 6.6}],
-    "material": "6061-T6 Aluminum",
-}
-
 PART_P09_CRADLE = {
     "part_id": "P09",
     "shape": "cradle",
@@ -70,6 +58,18 @@ PART_P09_CRADLE = {
         {"x": 68, "y": 20.5, "dia_mm": 6.6},
         {"x": -68, "y": 20.5, "dia_mm": 6.6},
     ],
+    "material": "6061-T6 Aluminum",
+}
+
+PART_P06_THIN_RING = {
+    "part_id": "P06",
+    "shape": "cylinder",
+    "width_mm": 136,
+    "depth_mm": 136,
+    "height_mm": 40,
+    "center_bore_mm": 112,
+    "pocket_square_mm": 0,
+    "holes": [{"x": 64.0, "y": 0.0, "dia_mm": 6.6}],
     "material": "6061-T6 Aluminum",
 }
 
@@ -117,9 +117,13 @@ class TestCADBridgeAppendix(unittest.TestCase):
 
     def test_thin_wall_and_pocket_breach_detection(self):
         batch = evaluate_cad_batch([PART_P06_THIN_RING, PART_P10_BREACH_CRADLE])
-        self.assertEqual(batch["part_count"], 2)
-        self.assertEqual(batch["passed_count"], 0)
         flagged_ids = [item["part_id"] for item in batch["flagged_parts"]]
+        self.assertEqual(batch["part_count"], 2)
+        self.assertEqual(
+            batch["passed_count"],
+            0,
+            f"Expected 0 passing parts, got flagged={batch['flagged_parts']}",
+        )
         self.assertEqual(flagged_ids, ["P06", "P10"])
 
 

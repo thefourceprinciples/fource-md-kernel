@@ -1455,20 +1455,48 @@ async function copyLumenAuditPayload(evt) {
     }
   });
 
-  // Listen for incoming design envelopes proposed by Lumen (2. Lab Engineer)
+    // Listen for incoming design envelopes & live CAD specs from Lumen (2. Lab Engineer)
   mdChan.onmessage = async ev => {
     const msg = ev.data;
-    if (!msg || msg.kind !== 'LUMEN_DESIGN_PROPOSAL') return;
-    if (msg.part_name && document.getElementById('part_name')) {
-      document.getElementById('part_name').value = msg.part_name;
+    if (!msg) return;
+
+    if (msg.kind === 'LUMEN_CAD_SPEC') {
+      const spec = msg.spec || {};
+      const partLabel = spec.part_id
+        ? `${spec.part_id} — ${spec.part_file || 'CAD Part'}`
+        : (spec.part_file || msg.part_name || '');
+      if (partLabel && document.getElementById('part_name')) {
+        document.getElementById('part_name').value = partLabel;
+      }
+      const presetKey = msg.preset_key || '6061_T6';
+      if (MS_PRESET_DB[presetKey] && document.getElementById('ms-preset')) {
+        document.getElementById('ms-preset').value = presetKey;
+      }
+      if (document.getElementById('ms16-mode')) {
+        document.getElementById('ms16-mode').value = spec.shape === 'cylinder' ? 'SHAFT' : 'PLATE';
+      }
+      await computeMSKernelState();
+      const orchEl = document.getElementById('orchestrator-status');
+      if (orchEl) {
+        orchEl.style.color = msg.passed !== false ? '#34d399' : '#fb7185';
+        orchEl.textContent = `Synced from Lumen: ${partLabel} (${spec.material || presetKey}) | Min Wall = ${msg.min_wall_mm ?? '--'} mm [${msg.passed !== false ? 'PASS' : 'WARN'}]`;
+      }
+      return;
     }
-    if (msg.preset && MS_PRESET_DB[msg.preset] && document.getElementById('ms-preset')) {
-      document.getElementById('ms-preset').value = msg.preset;
-    }
-    if (typeof window.runMasterAssemblyChain === 'function') {
-      await window.runMasterAssemblyChain();
+
+    if (msg.kind === 'LUMEN_DESIGN_PROPOSAL') {
+      if (msg.part_name && document.getElementById('part_name')) {
+        document.getElementById('part_name').value = msg.part_name;
+      }
+      if (msg.preset && MS_PRESET_DB[msg.preset] && document.getElementById('ms-preset')) {
+        document.getElementById('ms-preset').value = msg.preset;
+      }
+      if (typeof window.runMasterAssemblyChain === 'function') {
+        await window.runMasterAssemblyChain();
+      }
     }
   };
+
 
   setInterval(broadcastCurrentAuditToLumen, 3000);
   setTimeout(broadcastCurrentAuditToLumen, 800);

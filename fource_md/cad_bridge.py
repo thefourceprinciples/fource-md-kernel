@@ -79,20 +79,21 @@ def _compute_wall_metrics(
             for h in holes
         ]
         inner_hole_walls: List[float] = []
-        for h in holes:
+         for h in holes:
+            hx, hy = abs(float(h["x"])), abs(float(h["y"]))
             r_h = float(h["dia_mm"]) / 2.0
             if half_pocket > 0.0:
-                dx = max(0.0, abs(float(h["x"])) - half_pocket)
-                dy = max(0.0, abs(float(h["y"])) - half_pocket)
-                if abs(float(h["x"])) < half_pocket and abs(float(h["y"])) < half_pocket:
-                    dist_to_pocket = -min(
-                        half_pocket - abs(float(h["x"])),
-                        half_pocket - abs(float(h["y"])),
-                    )
+                dx = max(0.0, hx - half_pocket)
+                dy = max(0.0, hy - half_pocket)
+                if hx < half_pocket and hy < half_pocket:
+                    dist_to_pocket = -min(half_pocket - hx, half_pocket - hy)
                 else:
                     dist_to_pocket = math.hypot(dx, dy)
+                # Also check axis-aligned flange strip if hole lies along a thin pocket wall
+                if hx < half_pocket + r_h and hy < half_pocket + r_h:
+                    dist_to_pocket = min(dist_to_pocket, max(hx - half_pocket, hy - half_pocket))
                 inner_hole_walls.append(dist_to_pocket - r_h)
-            elif r_bore > 0.0:
+               elif r_bore > 0.0:
                 inner_hole_walls.append(
                     math.hypot(float(h["x"]), float(h["y"])) - r_bore - r_h
                 )

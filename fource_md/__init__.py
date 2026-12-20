@@ -12,13 +12,16 @@ from .algebra import (
 )
 from .ledger import DeltaFragment, canonical_sha256
 from .graph import CUCVerificationGraph, evaluate_hypothesis_branches
+from .deltas.part1_foundations import delta_05_optical_plate
 from .deltas.part3_joints_axisym import delta_19_phase_lock
 from .deltas.materials_ms import (
+    MATERIAL_ALIASES,
     MS_PRESET_DB,
     MSConstitutiveState,
     evaluate_ms_material,
     import_hte_compound_payload,
     rank_ms_candidates,
+    resolve_ms_preset_key,
 )
 
 __all__ = [
@@ -26,12 +29,14 @@ __all__ = [
     "UnifiedCoherenceScore",
     "DeltaFragment",
     "CUCVerificationGraph",
+    "MATERIAL_ALIASES",
     "MS_PRESET_DB",
     "MSConstitutiveState",
     "branch_contradictions",
     "canonical_sha256",
     "coa_star",
     "coherence_from_distortion",
+    "delta_05_optical_plate",
     "delta_19_phase_lock",
     "distortion_energy",
     "evaluate_hypothesis_branches",
@@ -40,6 +45,7 @@ __all__ = [
     "import_hte_compound_payload",
     "kuramoto_order",
     "rank_ms_candidates",
+    "resolve_ms_preset_key",
     "select_min_distortion_branch",
     "wrap_phase",
 ]

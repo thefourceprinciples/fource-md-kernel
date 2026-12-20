@@ -11,7 +11,8 @@ from .algebra import (
     wrap_phase,
 )
 from .cad_bridge import (
-    METRIC_CLEARANCE_FASTENERS,
+    METRIC_FASTENER_HOLES,
+    evaluate_cad_batch,
     evaluate_cad_part,
     infer_metric_fastener,
     verify_cad_plate,
@@ -35,7 +36,7 @@ __all__ = [
     "DeltaFragment",
     "CUCVerificationGraph",
     "MATERIAL_ALIASES",
-    "METRIC_CLEARANCE_FASTENERS",
+    "METRIC_FASTENER_HOLES",
     "MS_PRESET_DB",
     "MSConstitutiveState",
     "branch_contradictions",
@@ -44,6 +45,7 @@ __all__ = [
     "coherence_from_distortion",
     "delta_19_phase_lock",
     "distortion_energy",
+    "evaluate_cad_batch",
     "evaluate_cad_part",
     "evaluate_hypothesis_branches",
     "evaluate_ms_material",

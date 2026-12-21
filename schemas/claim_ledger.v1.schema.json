@@ -1,6 +1,6 @@
 {
-  "$schema": "https://json-schema.org",
-  "$id": "https://thefourceprinciples.org",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thefourceprinciples.org/schemas/claim_ledger.v1.schema.json",
   "title": "CLAIM_LEDGER_V1",
   "description": "A provenance-preserving claim ledger. Claims, evidence, interpretations, judgments, and verification outcomes remain distinct. A digest, signature, internal consistency check, or declaration by the originating system is not independent empirical validation.",
   "type": "object",

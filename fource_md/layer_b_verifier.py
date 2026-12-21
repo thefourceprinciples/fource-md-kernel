@@ -249,8 +249,22 @@ def verify_delta_state_v2(
     if canonical_preimage is not None:
         if canonical_preimage.get("schema_version") != HASH_SCHEMA_VERSION:
             codes.append("DELTA-PREIMAGE-SCHEMA-MISMATCH")
+        normalized_preimage = dict(canonical_preimage)
+        if isinstance(normalized_preimage.get("coherence_inputs"), Mapping):
+            ci = dict(normalized_preimage["coherence_inputs"])
+            for k in ("C_K", "C_T", "ctr_density", "tau_threshold"):
+                if _is_finite_number(ci.get(k)):
+                    ci[k] = float(ci[k])
+            normalized_preimage["coherence_inputs"] = ci
+        if isinstance(normalized_preimage.get("derived_verification"), Mapping):
+            dv = dict(normalized_preimage["derived_verification"])
+            for k in ("group_lock_r", "C_ctr", "C_total", "E_total"):
+                if _is_finite_number(dv.get(k)):
+                    dv[k] = float(dv[k])
+            normalized_preimage["derived_verification"] = dv
+
         try:
-            recomputed = canonical_sha256(dict(canonical_preimage))
+            recomputed = canonical_sha256(normalized_preimage)
         except (TypeError, ValueError):
             codes.extend(["-ᛉ", "OBS-NUMERIC"])
             return list(dict.fromkeys(codes))
@@ -266,8 +280,8 @@ def verify_delta_state_v2(
         ):
             codes.append("DELTA-HASH-MISMATCH")
 
-        pre_coh = canonical_preimage.get("coherence_inputs")
-        pre_ver = canonical_preimage.get("derived_verification")
+        pre_coh = normalized_preimage.get("coherence_inputs")
+        pre_ver = normalized_preimage.get("derived_verification")
         if isinstance(pre_coh, Mapping) and isinstance(pre_ver, Mapping):
             c_k = pre_coh.get("C_K")
             c_t = pre_coh.get("C_T")

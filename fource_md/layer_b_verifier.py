@@ -103,7 +103,6 @@ def verify_claim_ledger(payload: Mapping[str, Any]) -> List[str]:
     if not isinstance(payload, Mapping):
         return ["CLAIM-LEDGER-INVALID"]
 
-    # Detect specialized claim-level fixture envelopes before full ledger check
     chem = payload.get("chemical_identity")
     if isinstance(chem, Mapping):
         if chem.get("identity_resolution") in {"ambiguous", "unresolved"} or not chem.get(
@@ -204,68 +203,167 @@ def verify_claim_ledger(payload: Mapping[str, Any]) -> List[str]:
                     codes.append("CLAIM-SYNTHETIC-MISLABELED")
 
     return list(dict.fromkeys(codes))
-import json
-from pathlib import Path
+def verify_delta_state_v2(
+    payload: Mapping[str, Any],
+    canonical_preimage: Optional[Mapping[str, Any]] = None,
+) -> List[str]:
+    codes: List[str] = []
+    if not isinstance(payload, Mapping):
+        return ["-ᛉ", "OBS-NUMERIC"]
 
-from fource_md.layer_b_verifier import (
-    load_layer_b_schemas,
-    verify_conformance_vector,
-    verify_delta_state_v2,
-)
+    if "numeric_fault" in payload or payload.get("fault_marker") == "-ᛉ":
+        return ["-ᛉ", "OBS-NUMERIC"]
+
+    required_top = {
+        "delta_id",
+        "doc_id",
+        "inputs",
+        "outputs",
+        "coherence",
+        "physical_constraints",
+        "violations",
+        "passed",
+        "upstream_hashes",
+        "state_hash",
+    }
+    if not required_top.issubset(set(payload.keys())):
+        codes.append("DELTA-SCHEMA-MISSING-FIELD")
+
+    coherence = payload.get("coherence")
+    if not isinstance(coherence, Mapping):
+        codes.extend(["-ᛉ", "OBS-NUMERIC"])
+    else:
+        for key in ("C_K", "C_T", "C_phi", "C_ctr", "C_total", "E_distortion"):
+            if not _is_finite_number(coherence.get(key)):
+                codes.extend(["-ᛉ", "OBS-NUMERIC"])
+
+    constraints = payload.get("physical_constraints")
+    if isinstance(constraints, list):
+        for item in constraints:
+            codes.extend(verify_physical_constraint_dict(item))
+
+    state_hash = payload.get("state_hash")
+    if not isinstance(state_hash, str) or not SHA256_RE.match(state_hash):
+        codes.append("DELTA-HASH-FORMAT-INVALID")
+
+    if canonical_preimage is not None:
+        if canonical_preimage.get("schema_version") != HASH_SCHEMA_VERSION:
+            codes.append("DELTA-PREIMAGE-SCHEMA-MISMATCH")
+        try:
+            recomputed = canonical_sha256(dict(canonical_preimage))
+        except (TypeError, ValueError):
+            codes.extend(["-ᛉ", "OBS-NUMERIC"])
+            return list(dict.fromkeys(codes))
+
+        if recomputed != state_hash:
+            codes.append("DELTA-HASH-MISMATCH")
+
+        if (
+            payload.get("inputs") != canonical_preimage.get("inputs")
+            or payload.get("outputs") != canonical_preimage.get("outputs")
+            or payload.get("delta_id") != canonical_preimage.get("delta_id")
+            or payload.get("doc_id") != canonical_preimage.get("doc_id")
+        ):
+            codes.append("DELTA-HASH-MISMATCH")
+
+        pre_coh = canonical_preimage.get("coherence_inputs")
+        pre_ver = canonical_preimage.get("derived_verification")
+        if isinstance(pre_coh, Mapping) and isinstance(pre_ver, Mapping):
+            c_k = pre_coh.get("C_K")
+            c_t = pre_coh.get("C_T")
+            c_phi = pre_ver.get("group_lock_r")
+            c_ctr = pre_ver.get("C_ctr")
+            c_tot = pre_ver.get("C_total")
+            if all(_is_finite_number(x) for x in (c_k, c_t, c_phi, c_ctr, c_tot)):
+                expected_c_total = round(
+                    float(c_k) * float(c_t) * float(c_phi) * float(c_ctr), 6
+                )
+                if abs(round(float(c_tot), 6) - expected_c_total) > 1e-6:
+                    codes.append("DELTA-COHERENCE-ALGEBRA-MISMATCH")
+
+    return list(dict.fromkeys(codes))
 
 
-def _load_fixtures():
-    fixture_path = (
-        Path(__file__).resolve().parent
-        / "fixtures"
-        / "layer_b_conformance_fixtures.json"
-    )
-    with fixture_path.open("r", encoding="utf-8") as fh:
-        return json.load(fh)
+def verify_peer_packet(payload: Mapping[str, Any]) -> List[str]:
+    codes: List[str] = []
+    if not isinstance(payload, Mapping):
+        return ["PEER-PACKET-INVALID"]
+    seq = payload.get("sequence_number")
+    rec_seq = payload.get("received_sequence_number")
+    if payload.get("replay_detected") is True or (
+        isinstance(seq, int) and isinstance(rec_seq, int) and seq <= rec_seq
+    ):
+        codes.append("PEER-STALE-REPLAY")
+    return list(dict.fromkeys(codes))
 
 
-def test_layer_b_schemas_are_valid_json():
-    claim_schema, delta_schema = load_layer_b_schemas()
-    assert claim_schema["title"] == "CLAIM_LEDGER_V1"
-    assert delta_schema["title"] == "FOURCE_DELTA_STATE_V2"
-    assert "$data" not in json.dumps(delta_schema)
+def verify_peer_command(payload: Mapping[str, Any]) -> List[str]:
+    codes: List[str] = []
+    if not isinstance(payload, Mapping):
+        return ["CUC-SENDER-QUARANTINED"]
+    if (
+        payload.get("sender_state") == "quarantined"
+        or payload.get("explicit_release_authorization") is not True
+    ):
+        codes.append("CUC-SENDER-QUARANTINED")
+    return list(dict.fromkeys(codes))
 
 
-def test_layer_b_conformance_vectors():
-    suite = _load_fixtures()
-    vectors = suite["vectors"]
-    expectations = suite["suite_expectations"]
+def verify_cad_material(payload: Mapping[str, Any]) -> List[str]:
+    codes: List[str] = []
+    if not isinstance(payload, Mapping):
+        return ["CAD-UNKNOWN-MATERIAL"]
+    if (
+        payload.get("material_registry_lookup") != "found"
+        or not payload.get("material_revision")
+    ):
+        codes.append("CAD-UNKNOWN-MATERIAL")
+    return list(dict.fromkeys(codes))
 
-    assert len(vectors) == expectations["vector_count"]
 
-    valid_count = 0
-    invalid_count = 0
+def verify_cad_assembly(payload: Mapping[str, Any]) -> List[str]:
+    codes: List[str] = []
+    if not isinstance(payload, Mapping):
+        return ["CAD-ASSEMBLY-MISSING-PART"]
+    req = payload.get("required_part_ids") or []
+    prov = payload.get("provided_part_ids") or []
+    missing = payload.get("missing_part_ids") or []
+    if (
+        len(missing) > 0
+        or len(set(prov)) != len(set(req))
+        or payload.get("revision_validation") != "complete"
+    ):
+        codes.append("CAD-ASSEMBLY-MISSING-PART")
+    return list(dict.fromkeys(codes))
 
-    for vector in vectors:
-        result = verify_conformance_vector(vector)
-        assert result["valid"] is vector["expected_valid"], (
-            f"Vector {vector['id']} ({vector['name']}) validity mismatch: "
-            f"got {result['valid']}, expected {vector['expected_valid']} "
-            f"(codes={result['obstruction_codes']})"
-        )
-        assert result["obstruction_codes"] == vector["expected_obstruction_codes"], (
-            f"Vector {vector['id']} ({vector['name']}) obstruction codes mismatch: "
-            f"got {result['obstruction_codes']}, expected {vector['expected_obstruction_codes']}"
-        )
-        if result["valid"]:
-            valid_count += 1
+
+def verify_conformance_vector(vector: Mapping[str, Any]) -> Dict[str, Any]:
+    domain = str(vector.get("domain", ""))
+    payload = vector.get("payload") or {}
+    preimage = vector.get("canonical_preimage")
+
+    if domain == "claim_ledger":
+        codes = verify_claim_ledger(payload)
+    elif domain == "numeric_and_physical_constraints":
+        if "constraint_id" in payload:
+            codes = verify_physical_constraint_dict(payload)
         else:
-            invalid_count += 1
+            codes = verify_delta_state_v2(payload, preimage)
+    elif domain == "peer_packet_provenance":
+        codes = verify_peer_packet(payload)
+    elif domain == "peer_command_quarantine":
+        codes = verify_peer_command(payload)
+    elif domain == "cad_material_validation":
+        codes = verify_cad_material(payload)
+    elif domain == "cad_assembly_completeness":
+        codes = verify_cad_assembly(payload)
+    elif domain == "fource_delta_state":
+        codes = verify_delta_state_v2(payload, preimage)
+    else:
+        codes = ["LAYER-B-UNKNOWN-DOMAIN"]
 
-    assert valid_count == expectations["expected_valid_count"]
-    assert invalid_count == expectations["expected_invalid_count"]
-
-
-def test_delta_hash_tamper_detection():
-    suite = _load_fixtures()
-    lb010 = next(v for v in suite["vectors"] if v["id"] == "LB-010")
-    tampered_payload = dict(lb010["payload"])
-    tampered_payload["outputs"] = {"result": "tampered"}
-
-    codes = verify_delta_state_v2(tampered_payload, lb010["canonical_preimage"])
-    assert "DELTA-HASH-MISMATCH" in codes
+    return {
+        "id": vector.get("id"),
+        "valid": len(codes) == 0,
+        "obstruction_codes": codes,
+    }

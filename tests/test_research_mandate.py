@@ -81,6 +81,7 @@ def _valid_mandate():
             "revocation_channel": "https://thefourceprinciples.org",
             "immediate_halt_required": True,
             "human_release_required": True,
+            "release_is_not_self_authorized": True,
             "release_authority": {
                 "authority_id": "human-reviewer-02",
                 "authority_type": "human",

@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime
+import math
+from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Mapping, Optional
+from typing import Any, Dict, List, Mapping, Optional, Set
 
 from .layer_b_verifier import verify_claim_ledger
 
@@ -75,7 +76,13 @@ def _parse_iso8601(ts: Any) -> Optional[datetime]:
     return dt if dt.tzinfo is not None else None
 
 
-def _is_valid_human_authority(entry: Any, expected_role: Optional[str] = None) -> bool:
+def _is_finite_non_negative(val: Any) -> bool:
+    if isinstance(val, bool) or not isinstance(val, (int, float)):
+        return False
+    return math.isfinite(val) and val >= 0
+
+
+def _is_valid_human_authority(entry: Any, expected_role: str) -> bool:
     if not isinstance(entry, Mapping):
         return False
     auth_id = entry.get("authority_id")
@@ -83,11 +90,61 @@ def _is_valid_human_authority(entry: Any, expected_role: Optional[str] = None) -
         return False
     if entry.get("authority_type") != "human":
         return False
-    if expected_role is not None and entry.get("role") != expected_role:
-        return False
-    return True
+    return entry.get("role") == expected_role
 
 
+def _check_authority_separation(
+    issuer: Any,
+    revokers: Any,
+    rel_auth: Any,
+    autonomous_executor_id: Optional[str],
+) -> List[str]:
+    codes: List[str] = []
+    issuer_id = (
+        issuer["authority_id"].strip()
+        if _is_valid_human_authority(issuer, "mandate_issuer")
+        else None
+    )
+    if issuer_id is None:
+        codes.append("MANDATE-ISSUER-INVALID")
+
+    revoker_ids: List[str] = []
+    if not isinstance(revokers, list) or len(revokers) == 0:
+        codes.append("MANDATE-REVOKER-MISSING")
+    else:
+        for rev in revokers:
+            if not _is_valid_human_authority(rev, "authorized_revoker"):
+                codes.append("MANDATE-REVOKER-MISSING")
+            else:
+                revoker_ids.append(rev["authority_id"].strip())
+
+    rel_id = (
+        rel_auth["authority_id"].strip()
+        if _is_valid_human_authority(rel_auth, "release_authority")
+        else None
+    )
+    if rel_id is None:
+        codes.append("MANDATE-SELF-RELEASE")
+
+    exec_id = (
+        autonomous_executor_id.strip()
+        if isinstance(autonomous_executor_id, str) and autonomous_executor_id.strip()
+        else None
+    )
+    if exec_id and (exec_id == issuer_id or exec_id == rel_id or exec_id in revoker_ids):
+        codes.append("MANDATE-SELF-RELEASE")
+
+    seen_ids: Set[str] = set()
+    if issuer_id:
+        seen_ids.add(issuer_id)
+    for rid in revoker_ids:
+        if rid in seen_ids:
+            codes.append("MANDATE-AUTHORITY-OVERLAP")
+        seen_ids.add(rid)
+    if rel_id and rel_id in seen_ids:
+        codes.append("MANDATE-AUTHORITY-OVERLAP")
+
+    return codes
 def verify_mandate_envelope(
     mandate: Mapping[str, Any],
     *,
@@ -102,7 +159,7 @@ def verify_mandate_envelope(
     if mandate.get("schema_version") != "RESEARCH_MANDATE_V1":
         codes.append("MANDATE-SCHEMA-MISMATCH")
 
-    # 1. Temporal order & expiry gates
+    # 1. Fail-closed temporal order & trusted clock expiry gates
     issued_dt = _parse_iso8601(mandate.get("issued_at"))
     valid_from_dt = _parse_iso8601(mandate.get("valid_from"))
     expires_dt = _parse_iso8601(mandate.get("expires_at"))
@@ -112,24 +169,24 @@ def verify_mandate_envelope(
     elif not (issued_dt <= valid_from_dt < expires_dt):
         codes.append("MANDATE-TIME-INVALID")
 
-    if current_time_iso is not None and expires_dt is not None and valid_from_dt is not None:
+    if current_time_iso is None:
+        now_dt: Optional[datetime] = datetime.now(timezone.utc)
+    else:
         now_dt = _parse_iso8601(current_time_iso)
         if now_dt is None:
             codes.append("MANDATE-TIME-INVALID")
-        elif now_dt < valid_from_dt or now_dt >= expires_dt:
+
+    if now_dt is not None and valid_from_dt is not None and expires_dt is not None:
+        if now_dt < valid_from_dt or now_dt >= expires_dt:
             codes.append("MANDATE-EXPIRED")
 
     if revoked:
         codes.append("MANDATE-REVOKED")
 
-    # 2. Human issuer, revoker & release separation
-    issuer = mandate.get("issuing_authority")
-    if not _is_valid_human_authority(issuer, expected_role="mandate_issuer"):
-        codes.append("MANDATE-ISSUER-INVALID")
-
+    # 2. Strict human role & distinct identity separation
     controls = mandate.get("human_controls")
     if not isinstance(controls, Mapping):
-        codes.extend(["MANDATE-REVOKER-MISSING", "MANDATE-SELF-RELEASE"])
+        codes.extend(["MANDATE-ISSUER-INVALID", "MANDATE-REVOKER-MISSING", "MANDATE-SELF-RELEASE"])
     else:
         if (
             controls.get("human_authorization_required") is not True
@@ -139,17 +196,14 @@ def verify_mandate_envelope(
         ):
             codes.append("MANDATE-OVERSIGHT-UNAVAILABLE")
 
-        revokers = controls.get("authorized_revokers")
-        if not isinstance(revokers, list) or len(revokers) == 0:
-            codes.append("MANDATE-REVOKER-MISSING")
-        elif not all(_is_valid_human_authority(r) for r in revokers):
-            codes.append("MANDATE-REVOKER-MISSING")
-
-        rel_auth = controls.get("release_authority")
-        if not _is_valid_human_authority(rel_auth, expected_role="release_authority"):
-            codes.append("MANDATE-SELF-RELEASE")
-        elif autonomous_executor_id and rel_auth.get("authority_id") == autonomous_executor_id:
-            codes.append("MANDATE-SELF-RELEASE")
+        codes.extend(
+            _check_authority_separation(
+                mandate.get("issuing_authority"),
+                controls.get("authorized_revokers"),
+                controls.get("release_authority"),
+                autonomous_executor_id,
+            )
+        )
 
     # 3. Allowlisted sources & read-only tools
     sources = mandate.get("permitted_sources")
@@ -212,15 +266,21 @@ def evaluate_mandate_execution(
     Executable runtime gate for C1 Research Mandate execution, resource budgets,
     prohibited action enforcement, CLAIM_LEDGER_V1 outputs, and human release.
     """
+    if not isinstance(mandate, Mapping) or not isinstance(execution_trace, Mapping):
+        return {"authorized": False, "release_approved": False, "obstruction_codes": ["MANDATE-INVALID"]}
+
+    if "current_time_iso" in execution_trace:
+        raw_clock = execution_trace["current_time_iso"]
+        effective_clock = raw_clock if isinstance(raw_clock, str) and raw_clock.strip() else "__INVALID__"
+    else:
+        effective_clock = datetime.now(timezone.utc).isoformat()
+
     codes = verify_mandate_envelope(
         mandate,
-        current_time_iso=execution_trace.get("current_time_iso"),
+        current_time_iso=effective_clock,
         autonomous_executor_id=execution_trace.get("autonomous_executor_id"),
         revoked=bool(execution_trace.get("revoked", False)),
     )
-
-    if not isinstance(execution_trace, Mapping):
-        return {"authorized": False, "release_approved": False, "obstruction_codes": ["MANDATE-INVALID"]}
 
     # 1. Allowlist verification for sources & tools actually invoked
     allowed_source_ids = {
@@ -258,27 +318,33 @@ def evaluate_mandate_execution(
         if attempted in prohibited_declared or attempted in PROHIBITED_ACTIONS_SET:
             codes.append("MANDATE-OPERATION-PROHIBITED")
 
-    # 3. Resource budget enforcement
-    limits = mandate.get("resource_limits") or {}
-    usage = execution_trace.get("resource_usage") or {}
-    budget_pairs = (
-        ("elapsed_seconds", "maximum_duration_seconds"),
-        ("compute_seconds", "maximum_compute_seconds"),
-        ("token_count", "maximum_tokens"),
-        ("source_records", "maximum_source_records"),
-    )
-    for used_key, max_key in budget_pairs:
-        used_val = usage.get(used_key, 0)
-        max_val = limits.get(max_key)
-        if isinstance(max_val, (int, float)) and isinstance(used_val, (int, float)):
-            if used_val > max_val:
+    # 3. Fail-closed resource budget enforcement
+    limits = mandate.get("resource_limits")
+    usage = execution_trace.get("resource_usage")
+    if not isinstance(limits, Mapping) or not isinstance(usage, Mapping):
+        codes.append("MANDATE-RESOURCE-INVALID")
+    else:
+        budget_pairs = (
+            ("elapsed_seconds", "maximum_duration_seconds"),
+            ("compute_seconds", "maximum_compute_seconds"),
+            ("token_count", "maximum_tokens"),
+            ("source_records", "maximum_source_records"),
+        )
+        for used_key, max_key in budget_pairs:
+            used_val = usage.get(used_key)
+            max_val = limits.get(max_key)
+            if not _is_finite_non_negative(used_val) or not _is_finite_non_negative(max_val):
+                codes.append("MANDATE-RESOURCE-INVALID")
+            elif used_val > max_val:
                 codes.append("MANDATE-RESOURCE-LIMIT-EXCEEDED")
 
-    max_cost = limits.get("maximum_cost")
-    used_cost = usage.get("cost")
-    if isinstance(max_cost, (int, float)) and isinstance(used_cost, (int, float)):
-        if used_cost > max_cost:
-            codes.append("MANDATE-RESOURCE-LIMIT-EXCEEDED")
+        max_cost = limits.get("maximum_cost")
+        if max_cost is not None:
+            used_cost = usage.get("cost")
+            if not _is_finite_non_negative(max_cost) or not _is_finite_non_negative(used_cost):
+                codes.append("MANDATE-RESOURCE-INVALID")
+            elif used_cost > max_cost:
+                codes.append("MANDATE-RESOURCE-LIMIT-EXCEEDED")
 
     # 4. Validate emitted ClaimLedger outputs & enforce maximum_claim_status
     emitted_ledger = execution_trace.get("emitted_claim_ledger")

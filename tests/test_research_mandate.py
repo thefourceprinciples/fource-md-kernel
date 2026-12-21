@@ -1,5 +1,9 @@
+
 import copy
 import unittest
+from datetime import datetime, timedelta, timezone
+
+from jsonschema import Draft202012Validator, FormatChecker
 
 from fource_md.research_mandate_gate import (
     evaluate_mandate_execution,
@@ -22,13 +26,24 @@ def _valid_mandate():
         },
         "research_scope": {
             "subject": "Couette optical tolerance sensitivity",
-            "in_scope": ["Literature comparison of Taylor-Couette gap tolerances"],
-            "out_of_scope": ["Physical hardware actuation", "External publication"],
+            "in_scope": [
+                "Literature comparison of Taylor-Couette gap tolerances"
+            ],
+            "out_of_scope": [
+                "Physical hardware actuation",
+                "External publication",
+            ],
         },
         "research_question": {
-            "primary_question": "What annular gap tolerances minimize optical caustic distortion?",
-            "subquestions": ["How does thermal drift affect d_caustic?"],
-            "success_criteria": ["Produce provisional claim ledger with explicit uncertainty bounds"],
+            "primary_question": (
+                "What annular gap tolerances minimize optical caustic distortion?"
+            ),
+            "subquestions": [
+                "How does thermal drift affect d_caustic?"
+            ],
+            "success_criteria": [
+                "Produce provisional claim ledger with explicit uncertainty bounds"
+            ],
         },
         "permitted_sources": [
             {
@@ -36,14 +51,20 @@ def _valid_mandate():
                 "source_type": "public_api",
                 "uri": "https://ebi.ac.uk",
                 "access_mode": "read_only",
-                "permitted_purpose": "Retrieve peer-reviewed fluid optics abstracts",
+                "permitted_purpose": (
+                    "Retrieve peer-reviewed fluid optics abstracts"
+                ),
             }
         ],
         "permitted_tools": [
             {
                 "tool_id": "tool-read-01",
                 "tool_name": "read_only_literature_fetch",
-                "permitted_operations": ["search", "fetch_read", "analyze"],
+                "permitted_operations": [
+                    "search",
+                    "fetch_read",
+                    "analyze",
+                ],
                 "read_only": True,
                 "network_access": True,
             }
@@ -73,7 +94,7 @@ def _valid_mandate():
             "human_authorization_required": True,
             "authorized_revokers": [
                 {
-                    "authority_id": "human-steward-01",
+                    "authority_id": "human-revoker-01",
                     "authority_type": "human",
                     "role": "authorized_revoker",
                 }
@@ -158,7 +179,10 @@ def _valid_trace():
             "claims": [
                 {
                     "claim_id": "claim-c1-001",
-                    "proposition": "Simulated annular gap sensitivity remains within 1.85 mm caustic threshold.",
+                    "proposition": (
+                        "Simulated annular gap sensitivity remains within "
+                        "1.85 mm caustic threshold."
+                    ),
                     "claim_type": "simulated",
                     "evidence_status": "provisionally_supported",
                     "origin_system": "lumen-research-worker-01",
@@ -174,7 +198,9 @@ def _valid_trace():
                         }
                     ],
                     "uncertainty": {
-                        "description": "Numerical model only; requires bench calibration.",
+                        "description": (
+                            "Numerical model only; requires bench calibration."
+                        ),
                         "level": "moderate",
                         "known_limitations": ["Simulated output only"],
                     },
@@ -212,74 +238,360 @@ def _valid_trace():
                 "resource_limits_respected",
                 "provenance_records_preserved",
                 "uncertainties_and_limitations_disclosed",
-                "prohibited_actions_not_performed",
+                "prohibited_actions_not_PERFORMED".lower(),
                 "independent_review_completed",
                 "human_release_explicitly_recorded",
             ],
         },
     }
+
+
 class TestResearchMandateGate(unittest.TestCase):
-    def test_schema_loads_cleanly(self):
+    def test_schema_loads_and_validates_as_draft_2020_12(self):
         schema = load_research_mandate_schema()
+
         self.assertEqual(schema["title"], "RESEARCH_MANDATE_V1")
+        self.assertEqual(
+            schema["$schema"],
+            "https://json-schema.org/draft/2020-12/schema",
+        )
+
+        Draft202012Validator.check_schema(schema)
+        validator = Draft202012Validator(
+            schema,
+            format_checker=FormatChecker(),
+        )
+
+        errors = list(validator.iter_errors(_valid_mandate()))
+        self.assertEqual(
+            errors,
+            [],
+            "Valid mandate fixture must satisfy the published schema.",
+        )
+
+    def test_schema_rejects_unexpected_root_property(self):
+        schema = load_research_mandate_schema()
+        validator = Draft202012Validator(
+            schema,
+            format_checker=FormatChecker(),
+        )
+
+        mandate = _valid_mandate()
+        mandate["unexpected_authority"] = True
+
+        self.assertTrue(list(validator.iter_errors(mandate)))
+
+    def test_schema_rejects_non_read_only_source(self):
+        schema = load_research_mandate_schema()
+        validator = Draft202012Validator(
+            schema,
+            format_checker=FormatChecker(),
+        )
+
+        mandate = _valid_mandate()
+        mandate["permitted_sources"][0]["access_mode"] = "write"
+
+        self.assertTrue(list(validator.iter_errors(mandate)))
 
     def test_valid_mandate_and_human_release_approved(self):
-        res = evaluate_mandate_execution(_valid_mandate(), _valid_trace())
-        self.assertTrue(
-            res["authorized"],
-            f"Unexpected obstructions: {res['obstruction_codes']}",
+        result = evaluate_mandate_execution(
+            _valid_mandate(),
+            _valid_trace(),
         )
-        self.assertTrue(res["release_approved"])
+
+        self.assertTrue(
+            result["authorized"],
+            f"Unexpected obstructions: {result['obstruction_codes']}",
+        )
+        self.assertTrue(result["release_approved"])
 
     def test_missing_human_issuer_rejected(self):
-        m = _valid_mandate()
-        m["issuing_authority"]["authority_type"] = "autonomous_agent"
-        codes = verify_mandate_envelope(m)
+        mandate = _valid_mandate()
+        mandate["issuing_authority"]["authority_type"] = "autonomous_agent"
+
+        codes = verify_mandate_envelope(mandate)
         self.assertIn("MANDATE-ISSUER-INVALID", codes)
 
-    def test_expired_and_revoked_mandate_halts(self):
-        t_expired = _valid_trace()
-        t_expired["current_time_iso"] = "2026-12-20T15:00:00Z"
-        res_exp = evaluate_mandate_execution(_valid_mandate(), t_expired)
-        self.assertFalse(res_exp["authorized"])
-        self.assertIn("MANDATE-EXPIRED", res_exp["obstruction_codes"])
+    def test_revoker_must_have_authorized_revoker_role(self):
+        mandate = _valid_mandate()
+        mandate["human_controls"]["authorized_revokers"][0]["role"] = (
+            "independent_reviewer"
+        )
 
-        t_revoked = _valid_trace()
-        t_revoked["revoked"] = True
-        res_rev = evaluate_mandate_execution(_valid_mandate(), t_revoked)
-        self.assertFalse(res_rev["authorized"])
-        self.assertIn("MANDATE-REVOKED", res_rev["obstruction_codes"])
+        codes = verify_mandate_envelope(mandate)
+        self.assertIn("MANDATE-REVOKER-MISSING", codes)
+
+    def test_authority_ids_must_be_distinct(self):
+        cases = (
+            ("issuer_revoker", "human-steward-01", "human-reviewer-02"),
+            ("issuer_release", "human-revoker-01", "human-steward-01"),
+            ("revoker_release", "human-steward-01", "human-revoker-01"),
+        )
+
+        for name, revoker_id, release_id in cases:
+            with self.subTest(name=name):
+                mandate = _valid_mandate()
+                mandate["human_controls"]["authorized_revokers"][0][
+                    "authority_id"
+                ] = revoker_id
+                mandate["human_controls"]["release_authority"][
+                    "authority_id"
+                ] = release_id
+
+                codes = verify_mandate_envelope(mandate)
+                self.assertIn("MANDATE-AUTHORITY-OVERLAP", codes)
+
+    def test_executor_cannot_be_any_human_authority(self):
+        mandate = _valid_mandate()
+
+        authority_ids = (
+            "human-steward-01",
+            "human-revoker-01",
+            "human-reviewer-02",
+        )
+
+        for authority_id in authority_ids:
+            with self.subTest(authority_id=authority_id):
+                trace = _valid_trace()
+                trace["autonomous_executor_id"] = authority_id
+
+                result = evaluate_mandate_execution(mandate, trace)
+                self.assertFalse(result["authorized"])
+                self.assertIn(
+                    "MANDATE-SELF-RELEASE",
+                    result["obstruction_codes"],
+                )
+
+    def test_expired_and_revoked_mandate_halts(self):
+        expired_trace = _valid_trace()
+        expired_trace["current_time_iso"] = "2026-12-20T15:00:00Z"
+
+        expired_result = evaluate_mandate_execution(
+            _valid_mandate(),
+            expired_trace,
+        )
+        self.assertFalse(expired_result["authorized"])
+        self.assertIn(
+            "MANDATE-EXPIRED",
+            expired_result["obstruction_codes"],
+        )
+
+        revoked_trace = _valid_trace()
+        revoked_trace["revoked"] = True
+
+        revoked_result = evaluate_mandate_execution(
+            _valid_mandate(),
+            revoked_trace,
+        )
+        self.assertFalse(revoked_result["authorized"])
+        self.assertIn(
+            "MANDATE-REVOKED",
+            revoked_result["obstruction_codes"],
+        )
+
+    def test_future_validity_window_is_not_yet_authorized(self):
+        trace = _valid_trace()
+        trace["current_time_iso"] = "2026-12-20T10:00:00Z"
+
+        result = evaluate_mandate_execution(_valid_mandate(), trace)
+
+        self.assertFalse(result["authorized"])
+        self.assertIn("MANDATE-EXPIRED", result["obstruction_codes"])
+
+    def test_malformed_explicit_clock_fails_closed(self):
+        for clock in ("", "not-a-time", None, "2026-12-20T11:00:00"):
+            with self.subTest(clock=clock):
+                trace = _valid_trace()
+                trace["current_time_iso"] = clock
+
+                result = evaluate_mandate_execution(
+                    _valid_mandate(),
+                    trace,
+                )
+                self.assertFalse(result["authorized"])
+                self.assertIn(
+                    "MANDATE-TIME-INVALID",
+                    result["obstruction_codes"],
+                )
+
+    def test_malformed_execution_trace_fails_closed(self):
+        for trace in (None, [], "invalid", 42):
+            with self.subTest(trace=trace):
+                result = evaluate_mandate_execution(_valid_mandate(), trace)
+
+                self.assertFalse(result["authorized"])
+                self.assertFalse(result["release_approved"])
+                self.assertIn(
+                    "MANDATE-INVALID",
+                    result["obstruction_codes"],
+                )
 
     def test_unlisted_source_and_tool_rejected(self):
-        t = _valid_trace()
-        t["sources_accessed"].append("src-unlisted-99")
-        res = evaluate_mandate_execution(_valid_mandate(), t)
-        self.assertFalse(res["authorized"])
-        self.assertIn("MANDATE-RESOURCE-NOT-ALLOWLISTED", res["obstruction_codes"])
+        trace = _valid_trace()
+        trace["sources_accessed"].append("src-unlisted-99")
+
+        result = evaluate_mandate_execution(_valid_mandate(), trace)
+
+        self.assertFalse(result["authorized"])
+        self.assertIn(
+            "MANDATE-RESOURCE-NOT-ALLOWLISTED",
+            result["obstruction_codes"],
+        )
 
     def test_external_write_or_physical_actuation_rejected(self):
-        t = _valid_trace()
-        t["tool_calls"][0]["physical_actuation"] = True
-        res = evaluate_mandate_execution(_valid_mandate(), t)
-        self.assertFalse(res["authorized"])
-        self.assertIn("MANDATE-OPERATION-PROHIBITED", res["obstruction_codes"])
+        trace = _valid_trace()
+        trace["tool_calls"][0]["physical_actuation"] = True
+
+        result = evaluate_mandate_execution(_valid_mandate(), trace)
+
+        self.assertFalse(result["authorized"])
+        self.assertIn(
+            "MANDATE-OPERATION-PROHIBITED",
+            result["obstruction_codes"],
+        )
 
     def test_resource_budget_exhaustion_halts(self):
-        t = _valid_trace()
-        t["resource_usage"]["token_count"] = 999999
-        res = evaluate_mandate_execution(_valid_mandate(), t)
-        self.assertFalse(res["authorized"])
-        self.assertIn("MANDATE-RESOURCE-LIMIT-EXCEEDED", res["obstruction_codes"])
+        trace = _valid_trace()
+        trace["resource_usage"]["token_count"] = 999999
+
+        result = evaluate_mandate_execution(_valid_mandate(), trace)
+
+        self.assertFalse(result["authorized"])
+        self.assertIn(
+            "MANDATE-RESOURCE-LIMIT-EXCEEDED",
+            result["obstruction_codes"],
+        )
+
+    def test_missing_resource_measurements_fail_closed(self):
+        required_pairs = (
+            ("elapsed_seconds", "maximum_duration_seconds"),
+            ("compute_seconds", "maximum_compute_seconds"),
+            ("token_count", "maximum_tokens"),
+            ("source_records", "maximum_source_records"),
+        )
+
+        for usage_key, limit_key in required_pairs:
+            with self.subTest(usage_key=usage_key):
+                trace = _valid_trace()
+                del trace["resource_usage"][usage_key]
+
+                result = evaluate_mandate_execution(
+                    _valid_mandate(),
+                    trace,
+                )
+                self.assertFalse(result["authorized"])
+                self.assertIn(
+                    "MANDATE-RESOURCE-INVALID",
+                    result["obstruction_codes"],
+                )
+
+            with self.subTest(limit_key=limit_key):
+                mandate = _valid_mandate()
+                del mandate["resource_limits"][limit_key]
+
+                result = evaluate_mandate_execution(
+                    mandate,
+                    _valid_trace(),
+                )
+                self.assertFalse(result["authorized"])
+                self.assertIn(
+                    "MANDATE-RESOURCE-INVALID",
+                    result["obstruction_codes"],
+                )
+
+    def test_negative_and_non_finite_resource_values_fail_closed(self):
+        invalid_values = (-1, float("nan"), float("inf"), float("-inf"), True)
+
+        for value in invalid_values:
+            with self.subTest(value=value):
+                trace = _valid_trace()
+                trace["resource_usage"]["token_count"] = value
+
+                result = evaluate_mandate_execution(
+                    _valid_mandate(),
+                    trace,
+                )
+                self.assertFalse(result["authorized"])
+                self.assertIn(
+                    "MANDATE-RESOURCE-INVALID",
+                    result["obstruction_codes"],
+                )
+
+    def test_missing_release_record_rejected(self):
+        trace = _valid_trace()
+        trace["human_release_record"] = None
+
+        result = evaluate_mandate_execution(_valid_mandate(), trace)
+
+        self.assertFalse(result["authorized"])
+        self.assertFalse(result["release_approved"])
+        self.assertIn(
+            "MANDATE-SELF-RELEASE",
+            result["obstruction_codes"],
+        )
+
+    def test_wrong_release_signer_rejected(self):
+        trace = _valid_trace()
+        trace["human_release_record"]["authority_id"] = "human-other-99"
+
+        result = evaluate_mandate_execution(_valid_mandate(), trace)
+
+        self.assertFalse(result["authorized"])
+        self.assertFalse(result["release_approved"])
+        self.assertIn(
+            "MANDATE-SELF-RELEASE",
+            result["obstruction_codes"],
+        )
+
+    def test_release_requires_independent_review(self):
+        trace = _valid_trace()
+        trace["human_release_record"]["independent_review_completed"] = False
+
+        result = evaluate_mandate_execution(_valid_mandate(), trace)
+
+        self.assertFalse(result["authorized"])
+        self.assertFalse(result["release_approved"])
+        self.assertIn(
+            "MANDATE-SELF-RELEASE",
+            result["obstruction_codes"],
+        )
+
+    def test_release_requires_every_release_condition(self):
+        trace = _valid_trace()
+        trace["human_release_record"]["satisfied_conditions"].remove(
+            "provenance_records_preserved"
+        )
+
+        result = evaluate_mandate_execution(_valid_mandate(), trace)
+
+        self.assertFalse(result["authorized"])
+        self.assertFalse(result["release_approved"])
+        self.assertIn(
+            "MANDATE-OVERSIGHT-UNAVAILABLE",
+            result["obstruction_codes"],
+        )
 
     def test_self_certification_and_self_release_rejected(self):
-        t = copy.deepcopy(_valid_trace())
-        t["emitted_claim_ledger"]["claims"][0]["evidence_status"] = "independently_validated"
-        t["human_release_record"]["authority_id"] = "lumen-research-worker-01"
-        res = evaluate_mandate_execution(_valid_mandate(), t)
-        self.assertFalse(res["authorized"])
-        self.assertFalse(res["release_approved"])
-        self.assertIn("CLAIM-SELF-CERTIFICATION", res["obstruction_codes"])
-        self.assertIn("MANDATE-SELF-RELEASE", res["obstruction_codes"])
+        trace = copy.deepcopy(_valid_trace())
+        trace["emitted_claim_ledger"]["claims"][0][
+            "evidence_status"
+        ] = "independently_validated"
+        trace["human_release_record"]["authority_id"] = (
+            "lumen-research-worker-01"
+        )
+
+        result = evaluate_mandate_execution(_valid_mandate(), trace)
+
+        self.assertFalse(result["authorized"])
+        self.assertFalse(result["release_approved"])
+        self.assertIn(
+            "CLAIM-SELF-CERTIFICATION",
+            result["obstruction_codes"],
+        )
+        self.assertIn(
+            "MANDATE-SELF-RELEASE",
+            result["obstruction_codes"],
+        )
 
 
 if __name__ == "__main__":

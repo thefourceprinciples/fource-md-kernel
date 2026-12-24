@@ -1,0 +1,99 @@
+{
+  "schema_version": "RESEARCH_MANDATE_V1",
+  "mandate_id": "fixture",
+  "issued_at": "2026-01-01T00:00:00Z",
+  "valid_from": "2026-01-01T00:00:00Z",
+  "expires_at": "2026-01-02T00:00:00Z",
+  "issuing_authority": {
+    "authority_id": "issuer",
+    "authority_type": "human",
+    "role": "mandate_issuer"
+  },
+  "research_scope": {
+    "subject": "fixture",
+    "in_scope": [
+      "fixture"
+    ],
+    "out_of_scope": [
+      "fixture"
+    ]
+  },
+  "research_question": {
+    "primary_question": "fixture",
+    "subquestions": [],
+    "success_criteria": [
+      "fixture"
+    ]
+  },
+  "permitted_sources": [
+    {
+      "source_id": "fixture",
+      "source_type": "primary_document",
+      "uri": "https://example.org/fixture",
+      "access_mode": "read_only",
+      "permitted_purpose": "fixture"
+    }
+  ],
+  "permitted_tools": [
+    {
+      "tool_id": "fixture",
+      "tool_name": "fixture",
+      "permitted_operations": [
+        "search"
+      ],
+      "read_only": true,
+      "network_access": false
+    }
+  ],
+  "resource_limits": {},
+  "prohibited_actions": [
+    "external_state_mutation"
+  ],
+  "epistemic_boundary": {
+    "self_certification_prohibited": true,
+    "independent_verification_required": true,
+    "hash_is_not_empirical_proof": true,
+    "synthetic_evidence_must_be_labeled": true,
+    "observation_inference_and_judgment_separated": true,
+    "maximum_claim_status": "provisionally_supported",
+    "claim_ledger_schema": "CLAIM_LEDGER_V1"
+  },
+  "human_controls": {
+    "human_authorization_required": true,
+    "authorized_revokers": [
+      {
+        "authority_id": "revoker",
+        "authority_type": "human",
+        "role": "authorized_revoker"
+      }
+    ],
+    "revocation_channel": "https://example.org/fixture",
+    "immediate_halt_required": true,
+    "human_release_required": true,
+    "release_authority": {
+      "authority_id": "release",
+      "authority_type": "human",
+      "role": "release_authority"
+    },
+    "release_conditions": {}
+  },
+  "output_contract": {
+    "required_deliverables": [
+      "fixture"
+    ],
+    "provenance_required": true,
+    "uncertainty_report_required": true,
+    "claim_ledger_schema": "CLAIM_LEDGER_V1"
+  },
+  "charter_alignment": {
+    "charter_title": "The Charter of Autonomous Stewardship",
+    "charter_reference": [
+      "Article IX",
+      "Article IX Section 9.5",
+      "Article IX Section 9.8"
+    ],
+    "non_sovereignty": true,
+    "bounded_delegation": true,
+    "contestable_and_revocable": true
+  }
+}

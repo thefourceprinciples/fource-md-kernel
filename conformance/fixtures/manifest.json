@@ -35,6 +35,42 @@
       "contract": "FOURCE_DELTA_STATE_V2",
       "file": "delta-invalid-hash.json",
       "expected": "invalid"
+    },
+    {
+      "id": "mandate-positive",
+      "contract": "RESEARCH_MANDATE_V1",
+      "file": "mandate-positive.json",
+      "expected": "valid"
+    },
+    {
+      "id": "mandate-negative",
+      "contract": "RESEARCH_MANDATE_V1",
+      "file": "mandate-negative.json",
+      "expected": "invalid"
+    },
+    {
+      "id": "dossier-positive",
+      "contract": "RESEARCH_DOSSIER_V1",
+      "file": "dossier-positive.json",
+      "expected": "valid"
+    },
+    {
+      "id": "dossier-negative",
+      "contract": "RESEARCH_DOSSIER_V1",
+      "file": "dossier-negative.json",
+      "expected": "invalid"
+    },
+    {
+      "id": "ledger-positive",
+      "contract": "CLAIM_LEDGER_V1",
+      "file": "ledger-positive.json",
+      "expected": "valid"
+    },
+    {
+      "id": "ledger-negative",
+      "contract": "CLAIM_LEDGER_V1",
+      "file": "ledger-negative.json",
+      "expected": "invalid"
     }
   ]
 }

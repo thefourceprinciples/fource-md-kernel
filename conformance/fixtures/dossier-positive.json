@@ -1,0 +1,90 @@
+{
+  "schema_version": "RESEARCH_DOSSIER_V1",
+  "dossier_id": "fixture",
+  "created_at": "2026-01-01T00:00:00Z",
+  "completed_at": "2026-01-01T00:00:00Z",
+  "origin_system": "fixture",
+  "mandate_binding": {
+    "mandate_id": "fixture",
+    "mandate_schema": "RESEARCH_MANDATE_V1",
+    "mandate_digest": "0000000000000000000000000000000000000000000000000000000000000000",
+    "mandate_digest_algorithm": "SHA-256"
+  },
+  "research_identity": {
+    "research_question": "fixture",
+    "research_objective": "fixture",
+    "research_domain": "fixture"
+  },
+  "scope_accounting": {
+    "in_scope_items_addressed": [],
+    "out_of_scope_items_excluded": [],
+    "uncompleted_scope_items": []
+  },
+  "source_registry": [
+    {
+      "source_id": "fixture",
+      "source_type": "primary_document",
+      "uri": "https://example.org/fixture",
+      "accessed_at": "2026-01-01T00:00:00Z",
+      "access_mode": "read_only",
+      "permitted_purpose": "fixture"
+    }
+  ],
+  "evidence_registry": [],
+  "methodology": {
+    "research_methods": [
+      "fixture"
+    ],
+    "collection_methods": [],
+    "analysis_methods": [],
+    "selection_criteria": []
+  },
+  "findings": [],
+  "claim_ledger_binding": {
+    "ledger_schema": "CLAIM_LEDGER_V1",
+    "ledger_id": "fixture",
+    "ledger_digest_algorithm": "SHA-256",
+    "claim_references": [],
+    "self_certification_prohibited": true
+  },
+  "uncertainty_report": {
+    "overall_uncertainty": "not_assessed",
+    "known_unknowns": [],
+    "evidence_gaps": [],
+    "conflicting_evidence": [],
+    "unresolved_questions": []
+  },
+  "limitations": [],
+  "reproducibility": {
+    "reproducibility_status": "reproducible",
+    "environment": [],
+    "tool_records": [],
+    "reproduction_instructions": [],
+    "known_reproduction_limitations": []
+  },
+  "review_status": {
+    "research_completion_status": "in_progress",
+    "independent_review_status": "not_requested",
+    "human_release_status": "not_requested",
+    "release_is_not_self_authorized": true
+  },
+  "epistemic_boundary": {
+    "observation_inference_and_judgment_separated": true,
+    "synthetic_evidence_must_be_labeled": true,
+    "hash_is_not_empirical_proof": true,
+    "independent_verification_required": true,
+    "technical_verification_does_not_establish_legitimacy": true,
+    "maximum_claim_status": "provisionally_supported"
+  },
+  "charter_alignment": {
+    "charter_title": "The Charter of Autonomous Stewardship",
+    "charter_reference": [
+      "Article IX",
+      "Article IX Section 9.5",
+      "Article IX Section 9.8"
+    ],
+    "non_sovereignty": true,
+    "bounded_delegation": true,
+    "contestable_and_revocable": true
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "id": "mandate-missing",
+      "contract": "RESEARCH_MANDATE_V1",
+      "file": "missing.json",
+      "expected": "invalid"
+    },
+    {
+      "id": "dossier-missing",
+      "contract": "RESEARCH_DOSSIER_V1",
+      "file": "missing.json",
+      "expected": "invalid"
+    },
+    {
+      "id": "ledger-missing",
+      "contract": "CLAIM_LEDGER_V1",
+      "file": "missing.json",
+      "expected": "invalid"
+    },
+    {
+      "id": "delta-missing",
+      "contract": "FOURCE_DELTA_STATE_V2",
+      "file": "missing.json",
+      "expected": "invalid"
+    },
+    {
+      "id": "delta-structural-positive",
+      "contract": "FOURCE_DELTA_STATE_V2",
+      "file": "delta-positive.json",
+      "expected": "valid"
+    },
+    {
+      "id": "delta-invalid-hash",
+      "contract": "FOURCE_DELTA_STATE_V2",
+      "file": "delta-invalid-hash.json",
+      "expected": "invalid"
+    }
+  ]
+}

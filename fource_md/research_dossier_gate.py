@@ -59,20 +59,18 @@ def verify_research_dossier(
     codes: list[str] = []
     if any(not isinstance(review, Mapping) for review in reviews):
         codes.append("DOSSIER-REVIEW-RECORD-INVALID")
-    claim_ids = [
-        c.get("claim_id").strip()
-        for c in claims
-        if isinstance(c, Mapping) and isinstance(c.get("claim_id"), str)
+    raw_claim_ids = [
+        c.get("claim_id") for c in claims if isinstance(c, Mapping)
     ]
-    review_ids = [
-        r.get("review_id").strip()
-        for r in reviews
-        if isinstance(r, Mapping) and isinstance(r.get("review_id"), str)
+    raw_review_ids = [
+        r.get("review_id") for r in reviews if isinstance(r, Mapping)
     ]
-    if any(not isinstance(v, str) or not v.strip() for v in claim_ids):
+    if any(not isinstance(v, str) or not v.strip() for v in raw_claim_ids):
         codes.append("DOSSIER-CLAIM-ID-INVALID")
-    if any(not isinstance(v, str) or not v.strip() for v in review_ids):
+    if any(not isinstance(v, str) or not v.strip() for v in raw_review_ids):
         codes.append("DOSSIER-REVIEW-ID-INVALID")
+    claim_ids = [v.strip() for v in raw_claim_ids if isinstance(v, str) and v.strip()]
+    review_ids = [v.strip() for v in raw_review_ids if isinstance(v, str) and v.strip()]
     if any(not isinstance(c, Mapping) for c in claims):
         codes.append("DOSSIER-CLAIM-REFERENCE-INVALID")
 

@@ -45,7 +45,12 @@
       "network_access": false
     }
   ],
-  "resource_limits": {},
+  "resource_limits": {
+    "maximum_duration_seconds": 3600,
+    "maximum_compute_seconds": 1800,
+    "maximum_tokens": 10000,
+    "maximum_source_records": 100
+  },
   "prohibited_actions": [
     "external_state_mutation"
   ],

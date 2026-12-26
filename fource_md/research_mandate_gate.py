@@ -396,8 +396,15 @@ def evaluate_mandate_execution(
     release_approved = False
 
     if release_requested:
-        controls = mandate.get("human_controls") or {}
-        expected_rel_auth = (controls.get("release_authority") or {}).get("authority_id")
+        controls = mandate.get("human_controls")
+        if not isinstance(controls, Mapping):
+            codes.append("MANDATE-OVERSIGHT-UNAVAILABLE")
+            controls = {}
+        release_authority = controls.get("release_authority")
+        if not isinstance(release_authority, Mapping):
+            codes.append("MANDATE-SELF-RELEASE")
+            release_authority = {}
+        expected_rel_auth = release_authority.get("authority_id")
         exec_id = execution_trace.get("autonomous_executor_id")
         if not isinstance(release_record, Mapping):
             codes.append("MANDATE-SELF-RELEASE")

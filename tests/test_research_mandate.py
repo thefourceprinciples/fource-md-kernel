@@ -640,6 +640,21 @@ class TestResearchMandateGate(unittest.TestCase):
         self.assertFalse(result["release_approved"])
         self.assertIn("MANDATE-OVERSIGHT-UNAVAILABLE", result["obstruction_codes"])
 
+    def test_malformed_human_release_controls_fail_closed(self):
+        mandate = _valid_mandate()
+        mandate["human_controls"] = ["not", "a", "mapping"]
+        result = evaluate_mandate_execution(mandate, _valid_trace())
+        self.assertFalse(result["authorized"])
+        self.assertFalse(result["release_approved"])
+        self.assertIn("MANDATE-OVERSIGHT-UNAVAILABLE", result["obstruction_codes"])
+
+        mandate = _valid_mandate()
+        mandate["human_controls"]["release_authority"] = ["not", "a", "mapping"]
+        result = evaluate_mandate_execution(mandate, _valid_trace())
+        self.assertFalse(result["authorized"])
+        self.assertFalse(result["release_approved"])
+        self.assertIn("MANDATE-SELF-RELEASE", result["obstruction_codes"])
+
 
 if __name__ == "__main__":
     unittest.main()

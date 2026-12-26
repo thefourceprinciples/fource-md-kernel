@@ -13,7 +13,8 @@ def _normalized_ids(values: Iterable[Any] | None) -> set[str] | None:
         return None
     if any(not isinstance(item, str) or not item.strip() for item in items):
         return None
-    return {item.strip() for item in items}
+    normalized = [item.strip() for item in items]
+    return set(normalized)
 
 
 def verify_research_dossier(
@@ -38,22 +39,38 @@ def verify_research_dossier(
         return ["DOSSIER-TRUST-CONTEXT-MISSING"]
 
     binding = dossier.get("claim_ledger_binding")
-    if not isinstance(binding, Mapping) or not isinstance(binding.get("claim_references"), list):
+    if (
+        not isinstance(binding, Mapping)
+        or not isinstance(binding.get("claim_references"), list)
+        or not binding["claim_references"]
+    ):
         return ["DOSSIER-CLAIM-REFERENCES-MISSING"]
     claims = binding["claim_references"]
 
     review_status = dossier.get("review_status")
-    if not isinstance(review_status, Mapping) or not isinstance(review_status.get("review_records"), list):
+    if (
+        not isinstance(review_status, Mapping)
+        or not isinstance(review_status.get("review_records"), list)
+        or not review_status["review_records"]
+    ):
         return ["DOSSIER-REVIEW-RECORDS-MISSING"]
     reviews = review_status["review_records"]
 
     codes: list[str] = []
-    claim_ids = [c.get("claim_id") for c in claims if isinstance(c, Mapping)]
-    review_ids = [r.get("review_id") for r in reviews if isinstance(r, Mapping)]
-    if any(not isinstance(v, str) or not v.strip() for v in claim_ids):
+    if any(not isinstance(review, Mapping) for review in reviews):
+        codes.append("DOSSIER-REVIEW-RECORD-INVALID")
+    raw_claim_ids = [
+        c.get("claim_id") for c in claims if isinstance(c, Mapping)
+    ]
+    raw_review_ids = [
+        r.get("review_id") for r in reviews if isinstance(r, Mapping)
+    ]
+    if any(not isinstance(v, str) or not v.strip() for v in raw_claim_ids):
         codes.append("DOSSIER-CLAIM-ID-INVALID")
-    if any(not isinstance(v, str) or not v.strip() for v in review_ids):
+    if any(not isinstance(v, str) or not v.strip() for v in raw_review_ids):
         codes.append("DOSSIER-REVIEW-ID-INVALID")
+    claim_ids = [v.strip() for v in raw_claim_ids if isinstance(v, str) and v.strip()]
+    review_ids = [v.strip() for v in raw_review_ids if isinstance(v, str) and v.strip()]
     if any(not isinstance(c, Mapping) for c in claims):
         codes.append("DOSSIER-CLAIM-REFERENCE-INVALID")
 
@@ -65,7 +82,9 @@ def verify_research_dossier(
     review_index: dict[str, list[Mapping[str, Any]]] = {}
     for review in reviews:
         if isinstance(review, Mapping) and isinstance(review.get("review_id"), str):
-            review_index.setdefault(review["review_id"], []).append(review)
+            normalized_review_id = review["review_id"].strip()
+            if normalized_review_id:
+                review_index.setdefault(normalized_review_id, []).append(review)
 
     for claim in claims:
         if not isinstance(claim, Mapping) or claim.get("evidence_status") != "independently_validated":
@@ -79,7 +98,7 @@ def verify_research_dossier(
             codes.append("DOSSIER-INDEPENDENT-REVIEW-REFERENCE-MISSING")
             continue
 
-        matches = review_index.get(review_id, [])
+        matches = review_index.get(review_id.strip(), [])
         if not matches:
             codes.append("DOSSIER-INDEPENDENT-REVIEW-NOT-FOUND")
             continue
@@ -93,7 +112,11 @@ def verify_research_dossier(
         if review.get("review_status") != "passed":
             codes.append("DOSSIER-INDEPENDENT-REVIEW-NOT-PASSED")
         covered = review.get("claim_ids")
-        if not isinstance(covered, list) or claim_id not in covered:
+        if (
+            not isinstance(covered, list)
+            or any(not isinstance(item, str) or not item.strip() for item in covered)
+            or claim_id.strip() not in {item.strip() for item in covered}
+        ):
             codes.append("DOSSIER-INDEPENDENT-REVIEW-SCOPE-MISMATCH")
 
         reviewer_id = review.get("reviewer_authority_id")

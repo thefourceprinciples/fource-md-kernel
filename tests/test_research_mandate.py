@@ -593,6 +593,53 @@ class TestResearchMandateGate(unittest.TestCase):
             result["obstruction_codes"],
         )
 
+    def test_malformed_nested_collections_fail_closed_without_exceptions(self):
+        cases = []
+
+        mandate = _valid_mandate()
+        mandate["permitted_tools"][0]["permitted_operations"] = [{"operation": "fetch_read"}]
+        cases.append(("operation objects", mandate, _valid_trace(), "MANDATE-OPERATION-PROHIBITED"))
+
+        mandate = _valid_mandate()
+        mandate["charter_alignment"]["charter_reference"] = ["Article IX", {}]
+        cases.append(("charter reference object", mandate, _valid_trace(), "MANDATE-AUTHORITY-EXCEEDED"))
+
+        mandate = _valid_mandate()
+        trace = _valid_trace()
+        trace["sources_accessed"] = {"source_id": "src-epmc-01"}
+        cases.append(("source mapping", mandate, trace, "MANDATE-RESOURCE-NOT-ALLOWLISTED"))
+
+        mandate = _valid_mandate()
+        trace = _valid_trace()
+        trace["tool_calls"][0]["tool_id"] = ["tool-read-01"]
+        cases.append(("unhashable tool id", mandate, trace, "MANDATE-RESOURCE-NOT-ALLOWLISTED"))
+
+        mandate = _valid_mandate()
+        trace = _valid_trace()
+        trace["attempted_actions"] = [{"action": "publish"}]
+        cases.append(("action mapping", mandate, trace, "MANDATE-OPERATION-PROHIBITED"))
+
+        for label, mandate, trace, expected_code in cases:
+            with self.subTest(label=label):
+                result = evaluate_mandate_execution(mandate, trace)
+                self.assertFalse(result["authorized"])
+                self.assertIn(expected_code, result["obstruction_codes"])
+
+    def test_release_request_requires_a_boolean_and_well_formed_conditions(self):
+        trace = _valid_trace()
+        trace["release_requested"] = "false"
+        result = evaluate_mandate_execution(_valid_mandate(), trace)
+        self.assertFalse(result["authorized"])
+        self.assertFalse(result["release_approved"])
+        self.assertIn("MANDATE-OVERSIGHT-UNAVAILABLE", result["obstruction_codes"])
+
+        trace = _valid_trace()
+        trace["human_release_record"]["satisfied_conditions"] = [{"condition": "all"}]
+        result = evaluate_mandate_execution(_valid_mandate(), trace)
+        self.assertFalse(result["authorized"])
+        self.assertFalse(result["release_approved"])
+        self.assertIn("MANDATE-OVERSIGHT-UNAVAILABLE", result["obstruction_codes"])
+
 
 if __name__ == "__main__":
     unittest.main()

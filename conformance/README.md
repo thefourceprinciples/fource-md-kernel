@@ -8,7 +8,7 @@ From the repository root, in an isolated Python 3 environment:
 
 ```sh
 python -m pip install 'jsonschema[format]==4.23.0'
-python -m unittest tests.test_contract_conformance_runner -v
+python -m unittest discover -s tests -p 'test_contract_conformance_runner.py' -v
 python conformance/run_structural.py --report conformance-report.json
 ```
 

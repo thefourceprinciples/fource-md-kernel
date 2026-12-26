@@ -83,8 +83,8 @@ def run(root):
             continue
         seen_ids.add(case_id)
 
-        if contract not in SCHEMAS:
-            runner_errors.append(f"{label}: unknown contract {contract!r}")
+        if not isinstance(contract, str) or contract not in SCHEMAS:
+            runner_errors.append(f"{label}: unknown or malformed contract {contract!r}")
             continue
         if expected not in ("valid", "invalid"):
             runner_errors.append(f"{label}: expected must be 'valid' or 'invalid'")

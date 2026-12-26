@@ -23,3 +23,13 @@ jobs:
         run: pip install -e . jsonschema
       - name: Run Refactored Fource Algebra & 18-Chapter Test Suite
         run: python -m unittest discover -s tests -v
+      - name: Run structural contract conformance fixtures
+        run: python conformance/run_structural.py --report conformance-report.json
+      - name: Upload structural conformance report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: structural-conformance-report-py${{ matrix.python-version }}
+          path: conformance-report.json
+          if-no-files-found: warn
+          retention-days: 30

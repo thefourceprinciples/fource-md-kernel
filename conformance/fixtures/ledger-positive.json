@@ -1,0 +1,49 @@
+{
+  "schema_version": "CLAIM_LEDGER_V1",
+  "ledger_id": "fixture",
+  "created_at": "2026-01-01T00:00:00Z",
+  "origin_system": "fixture",
+  "self_certification_prohibited": true,
+  "epistemic_policy": {
+    "charter_reference": [
+      "Article IX",
+      "Article IX Section 9.5",
+      "Article IX Section 9.8"
+    ],
+    "evidence_and_interpretation_separated": true,
+    "hash_only_non_promotion": true,
+    "independent_verification_required": true,
+    "synthetic_evidence_must_be_labeled": true
+  },
+  "claims": [
+    {
+      "claim_id": "fixture",
+      "proposition": "fixture",
+      "claim_type": "observed",
+      "evidence_status": "unverified",
+      "origin_system": "fixture",
+      "verifier_system": "fixture",
+      "evidence": [],
+      "uncertainty": {
+        "description": "fixture",
+        "level": "not_assessed",
+        "known_limitations": []
+      },
+      "verification": {
+        "verifier_system": "fixture",
+        "method": "not_verified",
+        "performed_at": null,
+        "independent": false,
+        "checks": [],
+        "limitations": []
+      },
+      "anti_promotion": {
+        "hash_is_not_empirical_proof": true,
+        "internal_consistency_is_not_independent_validation": true,
+        "synthetic_output_not_primary_evidence": true,
+        "observation_does_not_establish_causation": true,
+        "technical_verification_does_not_establish_legitimacy": true
+      }
+    }
+  ]
+}

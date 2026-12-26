@@ -1,0 +1,19 @@
+{
+  "delta_id": "fixture-delta",
+  "doc_id": "fixture-document",
+  "inputs": {},
+  "outputs": {},
+  "coherence": {
+    "C_K": 0,
+    "C_T": 0,
+    "C_phi": 0,
+    "C_ctr": 0,
+    "C_total": 0,
+    "E_distortion": 0
+  },
+  "physical_constraints": [],
+  "violations": [],
+  "passed": false,
+  "upstream_hashes": [],
+  "state_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+}

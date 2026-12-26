@@ -130,6 +130,35 @@ class TestResearchDossierGate(unittest.TestCase):
         dossier["claim_ledger_binding"]["claim_references"].append(copy.deepcopy(dossier["claim_ledger_binding"]["claim_references"][0]))
         self.assertIn("DOSSIER-CLAIM-ID-DUPLICATE", self._verify(dossier))
 
+    def test_empty_claim_and_review_collections_fail_closed(self):
+        dossier = _valid_dossier()
+        dossier["claim_ledger_binding"]["claim_references"] = []
+        self.assertIn("DOSSIER-CLAIM-REFERENCES-MISSING", self._verify(dossier))
+
+        dossier = _valid_dossier()
+        dossier["review_status"]["review_records"] = []
+        self.assertIn("DOSSIER-REVIEW-RECORDS-MISSING", self._verify(dossier))
+
+    def test_non_mapping_review_record_is_rejected(self):
+        dossier = _valid_dossier()
+        dossier["review_status"]["review_records"].append("not-a-review")
+        self.assertIn("DOSSIER-REVIEW-RECORD-INVALID", self._verify(dossier))
+
+    def test_review_and_claim_identifiers_are_normalized(self):
+        dossier = _valid_dossier()
+        claim = dossier["claim_ledger_binding"]["claim_references"][0]
+        review = dossier["review_status"]["review_records"][0]
+        claim["claim_id"] = " claim-001 "
+        claim["independent_validation_review_id"] = " review-001 "
+        review["review_id"] = "review-001"
+        review["claim_ids"] = ["claim-001"]
+        self.assertEqual(self._verify(dossier), [])
+
+    def test_malformed_review_scope_fails_closed(self):
+        dossier = _valid_dossier()
+        dossier["review_status"]["review_records"][0]["claim_ids"] = [{"claim_id": "claim-001"}]
+        self.assertIn("DOSSIER-INDEPENDENT-REVIEW-SCOPE-MISMATCH", self._verify(dossier))
+
 
 if __name__ == "__main__":
     unittest.main()

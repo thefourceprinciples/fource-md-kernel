@@ -223,9 +223,12 @@ def verify_mandate_envelope(
                 codes.append("MANDATE-OPERATION-PROHIBITED")
                 continue
             ops = tool.get("permitted_operations")
-            if not isinstance(ops, list) or len(ops) == 0:
-                codes.append("MANDATE-OPERATION-PROHIBITED")
-            elif not set(ops).issubset(ALLOWED_READ_ONLY_OPS):
+            if (
+                not isinstance(ops, list)
+                or len(ops) == 0
+                or any(not isinstance(op, str) for op in ops)
+                or not set(ops).issubset(ALLOWED_READ_ONLY_OPS)
+            ):
                 codes.append("MANDATE-OPERATION-PROHIBITED")
 
     # 4. Epistemic & Charter alignment
@@ -247,7 +250,13 @@ def verify_mandate_envelope(
     if not isinstance(charter, Mapping):
         codes.append("MANDATE-AUTHORITY-EXCEEDED")
     else:
-        refs = set(charter.get("charter_reference") or [])
+        raw_refs = charter.get("charter_reference")
+        refs = (
+            set(raw_refs)
+            if isinstance(raw_refs, list)
+            and all(isinstance(ref, str) for ref in raw_refs)
+            else set()
+        )
         if (
             charter.get("charter_title") != "The Charter of Autonomous Stewardship"
             or not REQUIRED_CHARTER_REFS.issubset(refs)
@@ -286,36 +295,58 @@ def evaluate_mandate_execution(
     allowed_source_ids = {
         s.get("source_id")
         for s in (mandate.get("permitted_sources") or [])
-        if isinstance(s, Mapping)
+        if isinstance(s, Mapping) and isinstance(s.get("source_id"), str)
     }
-    for used_src in execution_trace.get("sources_accessed") or []:
-        if used_src not in allowed_source_ids:
-            codes.append("MANDATE-RESOURCE-NOT-ALLOWLISTED")
+    accessed_sources = execution_trace.get("sources_accessed", [])
+    if not isinstance(accessed_sources, list):
+        codes.append("MANDATE-RESOURCE-NOT-ALLOWLISTED")
+    else:
+        for used_src in accessed_sources:
+            if not isinstance(used_src, str) or used_src not in allowed_source_ids:
+                codes.append("MANDATE-RESOURCE-NOT-ALLOWLISTED")
 
     allowed_tools = {
         t.get("tool_id"): t
         for t in (mandate.get("permitted_tools") or [])
-        if isinstance(t, Mapping) and t.get("tool_id")
+        if isinstance(t, Mapping) and isinstance(t.get("tool_id"), str)
     }
-    for call in execution_trace.get("tool_calls") or []:
+    tool_calls = execution_trace.get("tool_calls", [])
+    if not isinstance(tool_calls, list):
+        codes.append("MANDATE-OPERATION-PROHIBITED")
+        tool_calls = []
+    for call in tool_calls:
         if not isinstance(call, Mapping):
             codes.append("MANDATE-OPERATION-PROHIBITED")
             continue
         t_id = call.get("tool_id")
         op = call.get("operation")
-        if t_id not in allowed_tools:
+        if not isinstance(t_id, str) or t_id not in allowed_tools:
             codes.append("MANDATE-RESOURCE-NOT-ALLOWLISTED")
             continue
         tool_spec = allowed_tools[t_id]
-        if op not in ALLOWED_READ_ONLY_OPS or op not in (tool_spec.get("permitted_operations") or []):
+        permitted_ops = tool_spec.get("permitted_operations")
+        if (
+            not isinstance(op, str)
+            or op not in ALLOWED_READ_ONLY_OPS
+            or not isinstance(permitted_ops, list)
+            or op not in permitted_ops
+        ):
             codes.append("MANDATE-OPERATION-PROHIBITED")
         if call.get("mutates_external_state") is True or call.get("physical_actuation") is True:
             codes.append("MANDATE-OPERATION-PROHIBITED")
 
     # 2. Prohibited action check
-    prohibited_declared = set(mandate.get("prohibited_actions") or [])
-    for attempted in execution_trace.get("attempted_actions") or []:
-        if attempted in prohibited_declared or attempted in PROHIBITED_ACTIONS_SET:
+    declared_actions = mandate.get("prohibited_actions", [])
+    attempted_actions = execution_trace.get("attempted_actions", [])
+    if not isinstance(declared_actions, list) or not isinstance(attempted_actions, list):
+        codes.append("MANDATE-OPERATION-PROHIBITED")
+        declared_actions = []
+        attempted_actions = []
+    prohibited_declared = {item for item in declared_actions if isinstance(item, str)}
+    for attempted in attempted_actions:
+        if not isinstance(attempted, str):
+            codes.append("MANDATE-OPERATION-PROHIBITED")
+        elif attempted in prohibited_declared or attempted in PROHIBITED_ACTIONS_SET:
             codes.append("MANDATE-OPERATION-PROHIBITED")
 
     # 3. Fail-closed resource budget enforcement
@@ -357,7 +388,10 @@ def evaluate_mandate_execution(
                     codes.append("CLAIM-SELF-CERTIFICATION")
 
     # 5. Human release gate
-    release_requested = bool(execution_trace.get("release_requested", False))
+    raw_release_requested = execution_trace.get("release_requested", False)
+    if not isinstance(raw_release_requested, bool):
+        codes.append("MANDATE-OVERSIGHT-UNAVAILABLE")
+    release_requested = raw_release_requested is True
     release_record = execution_trace.get("human_release_record")
     release_approved = False
 
@@ -377,10 +411,19 @@ def evaluate_mandate_execution(
             ):
                 codes.append("MANDATE-SELF-RELEASE")
             else:
-                satisfied = set(release_record.get("satisfied_conditions") or [])
-                required_conds = set(controls.get("release_conditions") or [])
-                if not required_conds.issubset(satisfied):
+                raw_satisfied = release_record.get("satisfied_conditions")
+                raw_required = controls.get("release_conditions")
+                if (
+                    not isinstance(raw_satisfied, list)
+                    or not isinstance(raw_required, list)
+                    or any(not isinstance(item, str) for item in raw_satisfied + raw_required)
+                ):
                     codes.append("MANDATE-OVERSIGHT-UNAVAILABLE")
+                else:
+                    satisfied = set(raw_satisfied)
+                    required_conds = set(raw_required)
+                    if not required_conds.issubset(satisfied):
+                        codes.append("MANDATE-OVERSIGHT-UNAVAILABLE")
 
     unique_codes = list(dict.fromkeys(codes))
     authorized = len(unique_codes) == 0

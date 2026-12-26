@@ -80,7 +80,15 @@
       "authority_type": "human",
       "role": "release_authority"
     },
-    "release_conditions": {}
+    "release_conditions": [
+      "mandate_scope_completed",
+      "resource_limits_respected",
+      "provenance_records_preserved",
+      "uncertainties_and_limitations_disclosed",
+      "prohibited_actions_not_performed",
+      "independent_review_completed",
+      "human_release_explicitly_recorded"
+    ]
   },
   "output_contract": {
     "required_deliverables": [

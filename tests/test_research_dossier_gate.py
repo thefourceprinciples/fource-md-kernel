@@ -159,6 +159,21 @@ class TestResearchDossierGate(unittest.TestCase):
         dossier["review_status"]["review_records"][0]["claim_ids"] = [{"claim_id": "claim-001"}]
         self.assertIn("DOSSIER-INDEPENDENT-REVIEW-SCOPE-MISMATCH", self._verify(dossier))
 
+    def test_non_string_claim_and_review_ids_are_rejected(self):
+        dossier = _valid_dossier()
+        dossier["claim_ledger_binding"]["claim_references"][0]["claim_id"] = {"id": "claim-001"}
+        dossier["review_status"]["review_records"][0]["review_id"] = ["review-001"]
+        codes = self._verify(dossier)
+        self.assertIn("DOSSIER-CLAIM-ID-INVALID", codes)
+        self.assertIn("DOSSIER-REVIEW-ID-INVALID", codes)
+
+    def test_duplicate_ids_after_whitespace_normalization_are_rejected(self):
+        dossier = _valid_dossier()
+        duplicate = copy.deepcopy(dossier["claim_ledger_binding"]["claim_references"][0])
+        duplicate["claim_id"] = "claim-001 "
+        dossier["claim_ledger_binding"]["claim_references"].append(duplicate)
+        self.assertIn("DOSSIER-CLAIM-ID-DUPLICATE", self._verify(dossier))
+
 
 if __name__ == "__main__":
     unittest.main()

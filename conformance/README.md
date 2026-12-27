@@ -24,12 +24,17 @@ CI runs the full unittest suite and structural corpus on Python 3.10, 3.11 and 3
 
 Fixtures are synthetic test data, not empirical evidence. The manifest selects schemas from the kernel checkout; it does not establish ownership or pin external producers. Schema and fixture digests in the report are SHA-256 of raw file bytes, not contract artifact hashes or Git blob IDs. Format checking uses jsonschema's FormatChecker; this does not establish trusted time or authority.
 
+## Semantic claim-ledger checks
+
+`conformance/claim_ledger_semantics.py` implements a separate, non-authorizing semantic layer for the declared CLAIM_LEDGER_V1 cross-field invariants. It checks origin/verifier separation for independent validation, verifier identity consistency across fields, hash/signature/internal-consistency non-promotion, explicit block reasons for hash/signature-only checks, and evidence references used by verification checks. The unittest suite exercises positive and negative cases.
+
+These checks are not a replacement for Draft 2020-12 schema validation. Run the structural runner first, then exercise the semantic checks through `python -m unittest discover -s tests -p 'test_claim_ledger_semantics.py' -v`. A passing semantic report still says HOLD. It does not authenticate the verifier, establish reviewer authority, or prove the evidence is sufficient or true.
+
 ## Next gates
 
-1. Execute and review the structural corpus; expand boundary cases and distinguish schema rejection from semantic rejection.
+1. Extend separately reviewed semantic checks to mandate validity/revocation, scope, evidence sufficiency, and review authority. Do not infer trust from fixture content.
 2. Pin producer, consumer and schema revisions; record environment, command, fixture provenance and results.
-3. Implement separately reviewed semantic checks for mandate validity and revocation, scope, references, evidence and review authority. Do not infer trust from fixture content.
-4. Specify and test delta preimage reconstruction and recomputation against the actual kernel implementation; audit serialization alone is insufficient.
-5. Exercise actual producer-consumer exchanges at pinned revisions and obtain independent review.
+3. Specify and test delta preimage reconstruction and recomputation against the actual kernel implementation; audit serialization alone is insufficient.
+4. Exercise actual producer-consumer exchanges at pinned revisions and obtain independent review.
 
 Preserve failed runs and limitations. This scaffold does not execute the kernel's runtime gates, validate external producer output, or claim C1–C4. Review the governing framework and canonical dependency register before adoption.

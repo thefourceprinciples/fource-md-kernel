@@ -1468,8 +1468,16 @@ async function copyLumenAuditPayload(evt) {
       if (partLabel && document.getElementById('part_name')) {
         document.getElementById('part_name').value = partLabel;
       }
-      const presetKey = msg.preset_key || '6061_T6';
-      if (MS_PRESET_DB[presetKey] && document.getElementById('ms-preset')) {
+      const presetKey = msg.preset_key || spec.material || '';
+      if (!presetKey || !MS_PRESET_DB[presetKey]) {
+        const orchEl = document.getElementById('orchestrator-status');
+        if (orchEl) {
+          orchEl.style.color = '#fb7185';
+          orchEl.textContent = 'MATERIAL HOLD: Lumen CAD packet has no recognized explicit material. Calculator material was not changed.';
+        }
+        return;
+      }
+      if (document.getElementById('ms-preset')) {
         document.getElementById('ms-preset').value = presetKey;
       }
       if (document.getElementById('ms16-mode')) {
@@ -1478,8 +1486,11 @@ async function copyLumenAuditPayload(evt) {
       await computeMSKernelState();
       const orchEl = document.getElementById('orchestrator-status');
       if (orchEl) {
-        orchEl.style.color = msg.passed !== false ? '#34d399' : '#fb7185';
-        orchEl.textContent = `Synced from Lumen: ${partLabel} (${spec.material || presetKey}) | Min Wall = ${msg.min_wall_mm ?? '--'} mm [${msg.passed !== false ? 'PASS' : 'WARN'}]`;
+        const rigScope = msg.validation_scope || 'BRIDGE_RIG';
+        const resultLabel = msg.passed === false ? 'HOLD' : rigScope === 'NOT_APPLICABLE' ? 'RIG CHECKS N/A' : 'PASS';
+        orchEl.style.color = msg.passed === false ? '#fb7185' : rigScope === 'NOT_APPLICABLE' ? '#fbbf24' : '#34d399';
+        const wallLabel = msg.min_wall_mm == null ? 'not supplied' : `${msg.min_wall_mm} mm`;
+        orchEl.textContent = `Synced from Lumen: ${partLabel} (${presetKey}) | Min Wall = ${wallLabel} [${resultLabel}]`;
       }
       return;
     }

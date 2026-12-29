@@ -79,7 +79,11 @@ def _parse_iso8601(ts: Any) -> Optional[datetime]:
 def _is_finite_non_negative(val: Any) -> bool:
     if isinstance(val, bool) or not isinstance(val, (int, float)):
         return False
-    return math.isfinite(val) and val >= 0
+    try:
+        numeric_value = float(val)
+    except (OverflowError, TypeError, ValueError):
+        return False
+    return math.isfinite(numeric_value) and numeric_value >= 0
 
 
 def _is_valid_human_authority(entry: Any, expected_role: str) -> bool:

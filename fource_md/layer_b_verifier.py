@@ -54,7 +54,11 @@ def load_layer_b_schemas() -> Tuple[Dict[str, Any], Dict[str, Any]]:
 def _is_finite_number(value: Any) -> bool:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return False
-    return math.isfinite(float(value))
+    try:
+        numeric_value = float(value)
+    except (OverflowError, TypeError, ValueError):
+        return False
+    return math.isfinite(numeric_value)
 
 
 def verify_physical_constraint_dict(record: Mapping[str, Any]) -> List[str]:

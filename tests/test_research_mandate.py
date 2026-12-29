@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from jsonschema import Draft202012Validator, FormatChecker
 
 from fource_md.research_mandate_gate import (
+    _is_finite_non_negative,
     evaluate_mandate_execution,
     load_research_mandate_schema,
     verify_mandate_envelope,
@@ -247,6 +248,10 @@ def _valid_trace():
 
 
 class TestResearchMandateGate(unittest.TestCase):
+    def test_oversized_integer_resource_value_fails_closed(self):
+        self.assertFalse(_is_finite_non_negative(10 ** 10000))
+        self.assertFalse(_is_finite_non_negative(-(10 ** 10000)))
+
     def test_schema_loads_and_validates_as_draft_2020_12(self):
         schema = load_research_mandate_schema()
 

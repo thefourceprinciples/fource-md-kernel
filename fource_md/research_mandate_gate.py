@@ -209,6 +209,14 @@ def verify_mandate_envelope(
             )
         )
 
+        release_conditions = controls.get("release_conditions")
+        if (
+            not isinstance(release_conditions, list)
+            or any(not isinstance(item, str) for item in release_conditions)
+            or not REQUIRED_RELEASE_CONDITIONS.issubset(set(release_conditions))
+        ):
+            codes.append("MANDATE-OVERSIGHT-UNAVAILABLE")
+
     # 3. Allowlisted sources & read-only tools
     sources = mandate.get("permitted_sources")
     if not isinstance(sources, list) or len(sources) == 0:
@@ -433,7 +441,10 @@ def evaluate_mandate_execution(
                 else:
                     satisfied = set(raw_satisfied)
                     required_conds = set(raw_required)
-                    if not required_conds.issubset(satisfied):
+                    if (
+                        not REQUIRED_RELEASE_CONDITIONS.issubset(required_conds)
+                        or not required_conds.issubset(satisfied)
+                    ):
                         codes.append("MANDATE-OVERSIGHT-UNAVAILABLE")
 
     unique_codes = list(dict.fromkeys(codes))

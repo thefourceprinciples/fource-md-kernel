@@ -21,6 +21,31 @@ from fource_md.deltas import (
 
 
 class TestRefactoredFourceKernel(unittest.TestCase):
+    def test_nonfinite_algebra_inputs_are_rejected(self):
+        invalid = (float("nan"), float("inf"), float("-inf"))
+        for value in invalid:
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    Phasor(value, 0.0)
+                with self.assertRaises(ValueError):
+                    Phasor(1.0, value)
+                with self.assertRaises(ValueError):
+                    UnifiedCoherenceScore(value, 1.0, 1.0)
+                with self.assertRaises(ValueError):
+                    from fource_md.algebra import distortion_energy
+                    distortion_energy(value)
+                with self.assertRaises(ValueError):
+                    from fource_md.algebra import coherence_from_distortion
+                    coherence_from_distortion(value)
+                with self.assertRaises(ValueError):
+                    kuramoto_order([value])
+
+    def test_oversized_numeric_inputs_fail_with_value_error(self):
+        with self.assertRaises(ValueError):
+            Phasor(10 ** 10000, 0.0)
+        with self.assertRaises(ValueError):
+            UnifiedCoherenceScore(1.0, 1.0, 1.0, gamma=10 ** 10000)
+
     def test_pfa_order_invariance(self):
         z1 = Phasor(2.0, 0.0)
         z2 = Phasor(3.0, math.pi / 3.0)

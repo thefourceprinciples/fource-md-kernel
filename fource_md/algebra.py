@@ -6,19 +6,35 @@ from typing import Callable, Dict, List, Sequence, Tuple, TypeVar
 T = TypeVar("T")
 
 
+def _require_finite(value: float, name: str) -> float:
+    """Convert a numeric input to float and reject non-finite values."""
+    try:
+        result = float(value)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(f"{name} must be a finite number.") from exc
+    if not math.isfinite(result):
+        raise ValueError(f"{name} must be a finite number.")
+    return result
+
+
 def wrap_phase(phi: float) -> float:
-    """Wrap angle in radians into [-pi, pi]."""
+    """Wrap a finite angle in radians into [-pi, pi]."""
+    phi = _require_finite(phi, "phase")
     return (phi + math.pi) % (2.0 * math.pi) - math.pi
 
 
 def distortion_energy(coherence: float, eps: float = 1e-6) -> float:
     """CS mapping: C in [0, 1] -> additive distortion energy E >= 0."""
+    coherence = _require_finite(coherence, "coherence")
+    eps = _require_finite(eps, "eps")
     c_clamped = max(0.0, min(1.0, coherence))
     return -math.log(c_clamped + eps)
 
 
 def coherence_from_distortion(energy: float, eps: float = 1e-6) -> float:
     """Inverse CS mapping: E -> C in [0, 1]."""
+    energy = _require_finite(energy, "energy")
+    eps = _require_finite(eps, "eps")
     return max(0.0, min(1.0, math.exp(-energy) - eps))
 
 
@@ -26,10 +42,12 @@ class Phasor:
     """PFA (Phase/Fource Algebra) carrier z = A * exp(i * phi) with running Kuramoto memory."""
 
     def __init__(self, amplitude: float, phase_rad: float, _m: int = 1, _mean_vec: complex | None = None):
+        amplitude = _require_finite(amplitude, "amplitude")
+        phase_rad = _require_finite(phase_rad, "phase_rad")
         if amplitude < 0.0:
             raise ValueError("Amplitude A must be >= 0.")
-        self.A = float(amplitude)
-        self.phi = wrap_phase(float(phase_rad))
+        self.A = amplitude
+        self.phi = wrap_phase(phase_rad)
         self._m = _m
         self._mean_vec = _mean_vec if _mean_vec is not None else cmath.rect(1.0, self.phi)
 
@@ -49,14 +67,18 @@ def kuramoto_order(phases: Sequence[float]) -> Tuple[float, float]:
     """Compute Kuramoto order parameter r in [0, 1] and mean phase psi."""
     if not phases:
         return 1.0, 0.0
-    r_complex = sum(cmath.rect(1.0, phi) for phi in phases) / len(phases)
+    finite_phases = [_require_finite(phi, "phase") for phi in phases]
+    r_complex = sum(cmath.rect(1.0, phi) for phi in finite_phases) / len(finite_phases)
     return abs(r_complex), cmath.phase(r_complex)
 
 
 def fuse_group(carriers: Sequence[Phasor], beta: float = 2.0, quadratic: bool = False) -> Tuple[Phasor, float]:
     """Order-invariant n-ary PFA group fusion operator Fuse({z_1, ..., z_n})."""
+    beta = _require_finite(beta, "beta")
     if not carriers:
         return Phasor(1.0, 0.0), 1.0
+    if any(not isinstance(z, Phasor) for z in carriers):
+        raise TypeError("carriers must contain only Phasor instances.")
     r, _ = kuramoto_order([z.phi for z in carriers])
     penalty = (1.0 - r) ** 2 if quadratic else (1.0 - r)
     w_group = math.exp(-beta * penalty)
@@ -105,6 +127,14 @@ class UnifiedCoherenceScore:
     gamma: float = 2.0
     exponents: Tuple[float, float, float, float] = (1.0, 1.0, 1.0, 1.0)
     eps: float = 1e-6
+
+    def __post_init__(self) -> None:
+        for name in ("C_K", "C_T", "C_phi_group", "ctr_density", "gamma", "eps"):
+            _require_finite(getattr(self, name), name)
+        if len(self.exponents) != 4:
+            raise ValueError("exponents must contain exactly four finite values.")
+        for exponent in self.exponents:
+            _require_finite(exponent, "exponent")
 
     @property
     def C_ctr(self) -> float:

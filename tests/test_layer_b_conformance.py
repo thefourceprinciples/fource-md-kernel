@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 from fource_md.layer_b_verifier import (
+    _is_finite_number,
     load_layer_b_schemas,
     verify_conformance_vector,
     verify_delta_state_v2,
@@ -20,6 +21,10 @@ def _load_fixtures():
 
 
 class TestLayerBConformance(unittest.TestCase):
+    def test_oversized_integer_is_rejected_without_exception(self):
+        self.assertFalse(_is_finite_number(10 ** 10000))
+        self.assertFalse(_is_finite_number(-(10 ** 10000)))
+
     def test_layer_b_schemas_are_valid_json(self):
         claim_schema, delta_schema = load_layer_b_schemas()
         self.assertEqual(claim_schema["title"], "CLAIM_LEDGER_V1")

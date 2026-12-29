@@ -298,6 +298,31 @@ class TestResearchMandateGate(unittest.TestCase):
 
         self.assertTrue(list(validator.iter_errors(mandate)))
 
+    def test_runtime_release_gate_cannot_weaken_required_conditions(self):
+        mandate = _valid_mandate()
+        mandate["human_controls"]["release_conditions"] = []
+        trace = _valid_trace()
+        trace["human_release_record"]["satisfied_conditions"] = []
+
+        result = evaluate_mandate_execution(mandate, trace)
+
+        self.assertFalse(result["authorized"])
+        self.assertFalse(result["release_approved"])
+        self.assertIn(
+            "MANDATE-OVERSIGHT-UNAVAILABLE",
+            result["obstruction_codes"],
+        )
+
+    def test_envelope_requires_complete_release_condition_floor(self):
+        mandate = _valid_mandate()
+        mandate["human_controls"]["release_conditions"].remove(
+            "independent_review_completed"
+        )
+
+        codes = verify_mandate_envelope(mandate)
+
+        self.assertIn("MANDATE-OVERSIGHT-UNAVAILABLE", codes)
+
     def test_valid_mandate_and_human_release_approved(self):
         result = evaluate_mandate_execution(
             _valid_mandate(),

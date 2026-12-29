@@ -170,3 +170,28 @@ This contract does not:
 5. Run Python 3.10, 3.11, and 3.12 CI.
 6. Review the final diff and verify that no V1 dossier is silently upgraded or downgraded.
 7. Close issue #17 only after the implementation PR is merged and the acceptance criteria are met.
+
+
+## 10. Cross-repository artifact-resolution dependency
+
+The LKI artifact interchange contract is being reviewed separately in [The-Living-Knowledge-Institution PR #27](https://github.com/thefourceprinciples/The-Living-Knowledge-Institution/pull/27). That document is currently a proposed v0.1 contract, not an adopted API or implemented integration.
+
+The V2 verifier must not treat a storage locator as claim identity:
+
+- A CUCFS `stalk_id` is volume-local and is not a globally stable claim ID.
+- A CUCFS logical URI/path is a locator and may change.
+- A CUCFS BLAKE3 payload digest identifies the exact raw payload bytes for integrity checking; it is not the kernel's canonical claim-content digest.
+- A Lumen IndexedDB key, SQLite row ID, or Hoshi memory identifier is likewise not a substitute for the immutable claim identity and content digest.
+- A successful CUCFS fsck or payload-digest check does not establish schema validity, claim correctness, reviewer identity, or institutional authority.
+
+Before the V2 verifier can claim exact content binding across repositories, the implementation must define a resolver contract that returns:
+1. the complete immutable claim object or its exact serialized bytes;
+2. the declared claim schema and version;
+3. the artifact identity/version and storage locator as separate fields;
+4. the raw-byte digest algorithm, scope, and verified result;
+5. the parsed claim object used for claim-content digest recomputation; and
+6. a structured failure when the object is missing, ambiguous, quarantined, unsupported, or fails integrity checks.
+
+The verifier MUST recompute the claim-content digest from the resolved claim content. It MUST NOT accept an opaque digest string from a dossier reference as proof that the referenced content was retrieved or verified.
+
+This design PR does not choose the final CUCFS adapter shape (Rust API, stable CLI protocol, or local service), and it does not make the LKI contract normative. Those are cross-repository review decisions. Until the resolver and claim-content hashing contract are implemented and tested, PR #18 remains design-only and the stronger exact-content-binding guarantee remains unimplemented.
